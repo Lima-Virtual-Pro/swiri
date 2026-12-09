@@ -34,7 +34,7 @@
   }
 
   /* ============ LAYOUT ============ */
-  .app{display:grid;grid-template-rows:auto 1fr;height:100vh}
+  .app{display:grid;grid-template-rows:auto 1fr auto;height:100vh}
   .main{display:grid;grid-template-columns:220px 1fr;overflow:hidden}
 
   /* ============ HEADER / LOGO ============ */
@@ -485,7 +485,7 @@
 <!-- ============ AUTENTICAÇÃO ============ -->
 <div class="modal-bg" id="authBg"><div class="modal" style="max-width:440px">
   <h3>Acesso seguro ao SWIRI</h3><p>Entre com sua conta. Os dados são isolados por workspace e protegidos por sessão autenticada.</p>
-  <form id="authForm"><div class="field"><label>E-mail</label><input id="authEmail" type="email" autocomplete="username" required></div><div class="field"><label>Senha</label><input id="authPassword" type="password" autocomplete="current-password" required minlength="8"></div>
+  <form id="authForm"><div class="field"><label>E-mail</label><input id="authEmail" type="email" autocomplete="username" required></div><div class="field"><label>Senha</label><input id="authPassword" type="password" autocomplete="current-password" required minlength="8"></div><div class="field" style="display:flex;align-items:flex-start;gap:9px;margin-top:10px"><input id="legalAccept" type="checkbox" style="width:auto;margin-top:4px"><label for="legalAccept" style="font-size:12px;font-weight:400">Na criação da conta, declaro que li e aceito os <a href="termos.html" target="_blank" rel="noopener" style="color:var(--secondary)">Termos de Uso</a> e a <a href="privacidade.html" target="_blank" rel="noopener" style="color:var(--secondary)">Política de Privacidade</a>.</label></div>
   <div class="action-actions"><button class="btn btn-primary" type="submit">Entrar</button><button class="btn btn-ghost" type="button" id="registerBtn">Criar conta</button></div></form>
   <div class="modal-actions"><button class="btn btn-ghost" id="googleLoginBtn" type="button">Entrar com Google</button><button class="btn btn-ghost" id="authClose" type="button">Fechar</button></div><p style="margin-top:10px;font-size:12px;color:var(--text-dim)">Ao criar uma conta ou utilizar o serviço, consulte os <a href="termos.html" target="_blank" rel="noopener" style="color:var(--secondary)">Termos de Uso</a> e a <a href="privacidade.html" target="_blank" rel="noopener" style="color:var(--secondary)">Política de Privacidade</a>.</p><p id="authMessage" style="margin-top:10px"></p>
 </div></div>
@@ -523,7 +523,7 @@ async function api(path,method="GET",body){const s=await getSession();if(!s)thro
 async function ops(path,body){const s=await getSession();const r=await fetch(URL+"/functions/v1/swiri-ops"+path,{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+s.access_token,"Content-Type":"application/json"},body:JSON.stringify(body)});const j=await r.json().catch(()=>({error:"Resposta inválida"}));if(!r.ok||j.ok===false)throw Error(j.error||"HTTP "+r.status);return j;}
 async function query(table,cols="*"){const r=await sb.from(table).select(cols).eq("workspace_id",workspace.id).order("created_at",{ascending:false}).limit(100);if(r.error)throw r.error;return r.data||[];}
 $("#authForm").addEventListener("submit",async e=>{e.preventDefault();$("#authMessage").textContent="Autenticando…";const r=await sb.auth.signInWithPassword({email:$("#authEmail").value.trim(),password:$("#authPassword").value});if(r.error){$("#authMessage").textContent=r.error.message;return;}session=r.data.session;user=r.data.user;authClose();await boot();});
-$("#registerBtn").onclick=async()=>{const r=await sb.auth.signUp({email:$("#authEmail").value.trim(),password:$("#authPassword").value});if(r.error){$("#authMessage").textContent=r.error.message;return;}if(r.data.session){session=r.data.session;user=r.data.user;authClose();await boot();}else $("#authMessage").textContent="Conta criada. Confirme o e-mail antes de entrar.";};
+$("#registerBtn").onclick=async()=>{if(!$("#legalAccept").checked){$("#authMessage").textContent="Para criar a conta, confirme a leitura e aceitação dos Termos de Uso e da Política de Privacidade.";return;}const r=await sb.auth.signUp({email:$("#authEmail").value.trim(),password:$("#authPassword").value,options:{data:{swiri_terms_version:"1.0",swiri_privacy_version:"1.0",swiri_legal_accepted_at:new Date().toISOString()}}});if(r.error){$("#authMessage").textContent=r.error.message;return;}if(r.data.session){session=r.data.session;user=r.data.user;authClose();await boot();}else $("#authMessage").textContent="Conta criada. Confirme o e-mail antes de entrar.";};
 $("#googleLoginBtn").onclick=async()=>{const r=await sb.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.href}});if(r.error)$("#authMessage").textContent=r.error.message;};
 $("#logoutBtn").onclick=async()=>{await sb.auth.signOut();session=null;user=null;workspace=null;$("#loginOpen").hidden=false;$("#logoutBtn").hidden=true;$("#workspaceSelect").disabled=true;$("#userLabel").textContent="Não autenticado";status("Sessão encerrada");page("dashboard");notice("Sessão encerrada.");};
 $("#workspaceSelect").onchange=async()=>{workspace=workspaces.find(w=>w.id===$("#workspaceSelect").value);await load();};
