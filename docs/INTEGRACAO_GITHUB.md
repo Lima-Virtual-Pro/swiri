@@ -8,16 +8,23 @@ O endpoint genérico de ingestão do SWIRI recebe eventos JSON normalizados e au
 
 O recurso nativo **GitHub Webhooks → SWIRI** não está implementado de forma direta. Webhooks do GitHub autenticam entregas com `X-Hub-Signature-256` (segredo HMAC), enquanto o endpoint atual do SWIRI exige um token Bearer de integração. Não cole o token SWIRI no campo de segredo de webhook do GitHub esperando que os protocolos sejam equivalentes.
 
+## Estado da implantação no repositório SWIRI
+
+O workflow operacional está em `.github/workflows/swiri-github-telemetry.yml`. Ele observa pushes na branch `portfoliolimavirtual`, abertura/edição/fechamento/reabertura de issues e pull requests. Também permite execução manual.
+
+O workflow não transmite nada até que os dois GitHub Actions Secrets estejam configurados. Sem eles, a execução termina com aviso, sem falhar nem expor credenciais. Pull requests originados de forks são ignorados para não disponibilizar secrets a código não confiável.
+
 ## Configuração recomendada
 
 1. No SWIRI, cadastre uma fonte com provedor **Webhook genérico**, nome exclusivo, modo **Webhook**.
 2. Gere a credencial dessa integração e copie o token uma única vez.
-3. Copie `examples/github-actions-swiri.yml` para `.github/workflows/swiri-forward.yml` no repositório que deseja monitorar.
+3. Para o próprio repositório SWIRI, o workflow já está instalado em `.github/workflows/swiri-github-telemetry.yml`. Em outro repositório, copie `examples/github-actions-swiri.yml` para `.github/workflows/swiri-forward.yml`.
 4. No repositório GitHub de origem, abra **Settings → Secrets and variables → Actions** e crie:
-   - `SWIRI_INGEST_URL`: URL de ingestão exibida pelo SWIRI.
+   - `SWIRI_INGEST_URL`: `https://xacuawtdrdqjoyxmkykg.supabase.co/functions/v1/swiri-ingest/event` (endpoint atual do projeto SWIRI).
    - `SWIRI_INGEST_TOKEN`: token da integração, nunca commitado no código.
 5. Ajuste os eventos monitorados no bloco `on:` conforme sua política.
-6. Execute o workflow e confirme no SWIRI o recebimento da telemetria e o campo **Último evento** da fonte.
+6. No GitHub, abra **Actions → SWIRI GitHub Telemetry → Run workflow** para enviar o primeiro evento de conectividade. Depois, faça um push na branch monitorada ou abra uma issue para validar eventos reais.
+7. Confirme no SWIRI o recebimento da telemetria, o campo **Último evento** da fonte e o evento persistido no workspace correto.
 
 O exemplo encaminha metadados mínimos de push, issues, pull requests e conclusão de workflow. Ele não envia o diff nem o conteúdo integral dos arquivos. A severidade inicial é baixa e deve ser ajustada apenas com uma regra de classificação aprovada.
 
@@ -29,3 +36,14 @@ O exemplo encaminha metadados mínimos de push, issues, pull requests e conclus�
 - A integração registra telemetria. Não equivale a um scanner de código, análise de dependências ou detector de secrets.
 - O modo **Polling** ainda não possui adaptador implementado.
 - A integração **Webhook** é o envio HTTP autenticado de JSON normalizado; não é um receptor compatível com a assinatura nativa de webhook GitHub.
+
+
+## Contrato do evento e comportamento esperado
+
+O workflow envia somente metadados: repositório, ator, tipo de evento, ação, ref, SHA e workflow. Não envia diffs, conteúdo de arquivos, comentários, nomes de secrets ou tokens. A severidade inicial permanece `low`; a regra de detecção precisa estar habilitada para gerar detecção.
+
+A chave externa usa repositório, tipo de evento, run ID e tentativa. O endpoint SWIRI faz deduplicação por `workspace_id + source + external_event_id`. Respostas HTTP diferentes de 200/201, JSON sem `ok=true` ou `accepted=true` fazem o job falhar para facilitar diagnóstico. Reenvios usam o mesmo identificador idempotente.
+
+## Limite de escopo
+
+O endpoint de ingestão atual autentica com token Bearer SWIRI. A integração não configura um webhook nativo GitHub com HMAC. O cadastro de fonte não cria credencial automaticamente: a credencial precisa ser provisionada no SWIRI e guardada no GitHub Actions Secret.
