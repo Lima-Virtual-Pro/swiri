@@ -138,7 +138,7 @@ Contato técnico: onsite.limavirtual@gmail.com
 
 ## Agente próprio SWIRI Collector
 
-O SWIRI oferece um agente próprio piloto para Windows e Linux, independente de Wazuh ou SIEM externo. A versão 0.1.0 coleta eventos selecionados do Windows Security Event Log e journald, normaliza e envia pelo endpoint genérico autenticado `/functions/v1/swiri-ingest/event`.
+O SWIRI oferece um agente próprio piloto para Windows e Linux, independente de Wazuh ou SIEM externo. A versão 0.1.0 coleta eventos selecionados do Windows Security Event Log e journald, normaliza e envia pelo endpoint genérico autenticado `/functions/v1/swiri-ingest/event`. Quando nenhuma regra personalizada corresponder, o backend cria uma detecção-base com score determinístico (25/45/70/85 conforme severidade), ajustado pela criticidade e exposição do ativo; o valor não representa probabilidade calibrada.
 
 - Código: [collector/swiri_collector.py](collector/swiri_collector.py)
 - Instalação e configuração: [collector/README.md](collector/README.md)
