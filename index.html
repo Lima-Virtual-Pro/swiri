@@ -615,15 +615,63 @@ async function runAllEngines(){try{const r=await sb.from("swiri_telemetry_events
 function resetEngines(){log("Sem estado simulado para reiniciar; os indicadores são calculados a partir dos dados persistidos.","t-info");renderEngines();}
 window.runAllEngines=runAllEngines;window.resetEngines=resetEngines;
 $("#runQaBtn").onclick=async()=>{
- const b=$("#runQaBtn");b.disabled=true;const checks=[];const add=(n,ok,d)=>checks.push({name:n,ok,detail:d});
- try{const s=await getSession();add("Sessão autenticada",!!s, s?"Sessão válida":"Sessão ausente");if(!s){add("Workspace",false,"Entre no SWIRI antes de executar o QA.");}else if(!workspace?.id){add("Workspace",false,"Nenhum workspace foi carregado para a sessão.");}else{
- for(const [name,path,auth] of [["API SWIRI","swiri-api/health",true],["Operações SWIRI","swiri-ops/health",true],["Ingestão webhook","swiri-ingest/health",false]]){try{const headers={apikey:KEY};if(auth)headers.Authorization="Bearer "+s.access_token;const r=await fetch(URL+"/functions/v1/"+path,{headers});const j=await r.json().catch(()=>({}));add(name,r.ok&&j.ok===true,r.ok?"Endpoint operacional":"HTTP "+r.status);}catch(e){add(name,false,e?.message||String(e));}}
- for(const t of ["swiri_assets","swiri_integrations","swiri_detection_rules","swiri_detections","swiri_playbooks","swiri_playbook_runs","swiri_qa_runs"]){try{const r=await sb.from(t).select("id",{head:true,count:"exact"}).eq("workspace_id",workspace.id);add(t,!r.error,r.error?r.error.message:"Consulta RLS autorizada");}catch(e){add(t,false,e?.message||String(e));}}}
- add("Política RLS de credenciais",null,"Não verificado pelo navegador; exige auditoria das políticas no banco e teste com usuário comum.");
- }catch(e){add("Pré-requisitos",false,e.message);}
- const passed=checks.filter(x=>x.ok===true).length,failed=checks.filter(x=>x.ok===false).length,pending=checks.filter(x=>x.ok===null).length;$("#qaTable").innerHTML=checks.map(x=>'<tr><td>'+esc(x.name)+'</td><td><span class="badge '+(x.ok===true?"low":x.ok===false?"high":"medium")+'">'+(x.ok===true?"PASSOU":x.ok===false?"FALHOU":"NÃO VERIFICADO")+'</span></td><td>'+esc(x.detail)+'</td></tr>').join("");$("#qaSummary").textContent=passed+"/"+checks.length+" aprovados · "+failed+" falhas · "+pending+" pendentes";
- try{const r=await sb.from("swiri_qa_runs").insert({workspace_id:workspace.id,suite:"SWIRI 2.0 — readiness baseline",status:failed?"failed":"passed",initiated_by:user.id,checks_total:checks.length,checks_passed:passed,checks_failed:failed,findings:checks,environment:{frontend:"GitHub Pages",backend:"Supabase Edge Functions",execution_mode:"manual_only"},completed_at:new Date().toISOString()});if(r.error)log("QA não persistido: "+r.error.message,"t-warn");else await load();}catch(e){log("QA não persistido: "+e.message,"t-warn");}
- }catch(e){add("Execução do QA",false,e?.message||String(e));}finally{b.disabled=false;}
+ const b=$("#runQaBtn");
+ const checks=[];
+ const add=(name,ok,detail)=>checks.push({name,ok,detail});
+ b.disabled=true;
+ try{
+   const s=await getSession();
+   add("Sessão autenticada",!!s,s?"Sessão válida":"Sessão ausente");
+   if(!s){
+     add("Workspace",false,"Entre no SWIRI antes de executar o QA.");
+   }else if(!workspace?.id){
+     add("Workspace",false,"Nenhum workspace foi carregado para a sessão.");
+   }else{
+     const endpoints=[
+       ["API SWIRI","swiri-api/health",true],
+       ["Operações SWIRI","swiri-ops/health",true],
+       ["Ingestão webhook","swiri-ingest/health",false]
+     ];
+     for(const [name,path,requiresJwt] of endpoints){
+       try{
+         const headers={apikey:KEY};
+         if(requiresJwt) headers.Authorization="Bearer "+s.access_token;
+         const response=await fetch(URL+"/functions/v1/"+path,{headers});
+         const payload=await response.json().catch(()=>({}));
+         add(name,response.ok&&payload.ok===true,response.ok?"Endpoint respondeu":"HTTP "+response.status);
+       }catch(error){add(name,false,error?.message||String(error));}
+     }
+     for(const table of ["swiri_assets","swiri_integrations","swiri_detection_rules","swiri_detections","swiri_playbooks","swiri_playbook_runs","swiri_qa_runs"]){
+       try{
+         const result=await sb.from(table).select("id",{head:true,count:"exact"}).eq("workspace_id",workspace.id);
+         add(table,!result.error,result.error?result.error.message:"Consulta RLS autorizada");
+       }catch(error){add(table,false,error?.message||String(error));}
+     }
+     add("Política RLS de credenciais",null,"Não verificável pelo navegador; exige auditoria das políticas e teste com usuário comum.");
+   }
+ }catch(error){
+   add("Execução do QA",false,error?.message||String(error));
+ }
+ const passed=checks.filter(x=>x.ok===true).length;
+ const failed=checks.filter(x=>x.ok===false).length;
+ const pending=checks.filter(x=>x.ok===null).length;
+ $("#qaTable").innerHTML=checks.map(x=>'<tr><td>'+esc(x.name)+'</td><td><span class="badge '+(x.ok===true?"low":x.ok===false?"high":"medium")+'">'+(x.ok===true?"PASSOU":x.ok===false?"FALHOU":"NÃO VERIFICADO")+'</span></td><td>'+esc(x.detail)+'</td></tr>').join("");
+ $("#qaSummary").textContent=passed+"/"+checks.length+" aprovados · "+failed+" falhas · "+pending+" pendentes";
+ if(session&&workspace?.id){
+   try{
+     const result=await sb.from("swiri_qa_runs").insert({
+       workspace_id:workspace.id,suite:"SWIRI 2.0 — readiness baseline",
+       status:failed?"failed":"passed",initiated_by:user.id,
+       checks_total:checks.length,checks_passed:passed,checks_failed:failed,
+       findings:checks,
+       environment:{frontend:"GitHub Pages",backend:"Supabase Edge Functions",execution_mode:"manual_only"},
+       completed_at:new Date().toISOString()
+     });
+     if(result.error) log("QA não persistido: "+result.error.message,"t-warn");
+     else await load();
+   }catch(error){log("QA não persistido: "+(error?.message||String(error)),"t-warn");}
+ }
+ b.disabled=false;
 };
 let authEventTimer=null;sb.auth.onAuthStateChange((event,s)=>{session=s||null;user=s?.user||null;if(authEventTimer)clearTimeout(authEventTimer);authEventTimer=setTimeout(()=>{if(event==="SIGNED_OUT"){workspace=null;workspaces=[];$("#loginOpen").hidden=false;$("#logoutBtn").hidden=true;$("#workspaceSelect").disabled=true;$("#userLabel").textContent="Não autenticado";status("Sessão encerrada");page("dashboard");return;}if(["INITIAL_SESSION","SIGNED_IN","TOKEN_REFRESHED","USER_UPDATED","PASSWORD_RECOVERY"].includes(event)){if(session)void boot();else{status("Aguardando autenticação");authOpen();}}},0);});
 async function init(){try{const s=await getSession();if(s)await boot();else{status("Aguardando autenticação");authOpen();}}catch(e){status("Falha de inicialização");notice(e?.message||String(e),"danger");log(e?.stack||e?.message||String(e),"t-crit");authOpen();}}
