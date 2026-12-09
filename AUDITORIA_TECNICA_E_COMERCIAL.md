@@ -10,7 +10,7 @@
 
 Revisão estática do frontend index.html, documentação, agente collector/swiri_collector.py, testes adicionados, funções Edge ativas, esquema de tabelas, índices e políticas RLS do domínio swiri_*. Foram comparados os fluxos declarados com o código disponível.
 
-**Limites:** esta revisão não é pentest, auditoria independente certificada, teste de carga, análise dinâmica completa, revisão jurídica por advogado nem homologação em máquinas Windows/Linux reais. Não foi possível executar um fluxo ponta a ponta porque não há workspace cadastrado no banco e o cliente ainda não disponibilizou um host de teste.
+**Limites:** esta revisão não é pentest, auditoria independente certificada, teste de carga, análise dinâmica completa, revisão jurídica por advogado nem homologação em máquinas Windows/Linux reais. Não foi possível executar um fluxo ponta a ponta com host real; há workspace cadastrado e integrações pendentes, mas ainda não há agente conectado.
 
 ## 2. Estado técnico observado
 
@@ -21,7 +21,7 @@ Revisão estática do frontend index.html, documentação, agente collector/swir
 | swiri-analyze | ACTIVE · v2 · JWT obrigatório |
 | swiri-ops | ACTIVE · v1 · JWT obrigatório |
 | swiri-ingest | ACTIVE · v8 · JWT do gateway desativado; endpoint valida token de integração próprio |
-| Workspace | 0 registros na consulta; criação automática no primeiro login está implementada no frontend |
+| Workspace | 1 workspace e 1 membro observados na consulta de 09/12/2026 |
 | Deduplicação | índice único confirmado em (workspace_id, source, external_event_id) |
 | Credenciais | token aleatório; banco armazena SHA-256 e prefixo, não o token completo |
 | RLS | políticas consultadas para workspaces, membros, ativos, integrações, eventos, regras, detecções, incidentes, ações, playbooks, execuções e QA |
@@ -57,13 +57,13 @@ Revisão estática do frontend index.html, documentação, agente collector/swir
 
 ## 5. Limitações funcionais ainda existentes
 
-- Collector 0.1.0 é piloto: não é serviço Windows nem daemon Linux instalável.
+- Collector 0.2.0 é piloto: não é serviço Windows nem daemon Linux instalável.
 - Não há fila local durável de eventos; a retomada usa checkpoint, mas indisponibilidade prolongada e rotação/expiração do journal podem causar perda de telemetria.
 - Não há instalador assinado, atualização automática, proteção anti-tamper, heartbeat, inventário central de agentes ou rotação centralizada de tokens.
 - Não há matriz validada de versões e configurações Windows/Linux.
 - Os eventos Windows/Linux cobertos são uma seleção inicial, não cobertura integral de auditoria do sistema.
-- As severidades e scores são heurísticas determinísticas, não probabilidades calibradas.
-- Não foi testada a precisão operacional dos alertas nem medido o volume máximo suportado.
+- As severidades e scores são regras determinísticas explicáveis, não probabilidades calibradas. O Collector 0.2.0 adicionou validação de configuração, tratamento de checkpoint corrompido e maior precisão inicial nas classificações Linux.
+- Não foi testada a precisão operacional dos alertas nem medido o volume máximo suportado. Não há fila durável de eventos.
 
 ## 6. Pendências para operação comercial
 
@@ -102,3 +102,14 @@ As correções documentais, de código e de privilégios SQL desta revisão fora
 
 ---
 Copyright © 2026 Nailson Lima · onsite.limavirtual@gmail.com
+
+## 10. Verificação complementar de integrações e interface — 09/12/2026
+
+- A captura Android revelou erro `URL is not a constructor`. Causa identificada no frontend: a constante de configuração chamada `URL` sombreava o construtor global `URL`. Corrigido para `window.URL`.
+- A tentativa de cadastrar novamente a mesma fonte gerava violação da constraint única `(workspace_id, provider, display_name)`. O formulário agora consulta previamente o registro e trata a condição concorrente PostgreSQL `23505` sem erro bruto ao usuário.
+- Os registros observados no banco: 3 fontes pendentes, 0 credenciais ativas e nenhuma fonte com `last_seen_at`. Portanto, nenhum conector está comprovadamente transmitindo eventos no momento da consulta.
+- Os documentos `termos.html` e `privacidade.html` existem no branch e a seção interna usa iframe. O frontend passou a verificar HTTP e conteúdo antes de exibir o documento, informando indisponibilidade de forma explícita.
+- Modos: Agente funciona com o SWIRI Collector 0.2.0 e endpoint de ingestão, ainda sem homologação em host real; Webhook aceita POST JSON normalizado com Bearer token; Polling não tem adaptador; Manual é apenas cadastro/fluxo administrativo.
+- GitHub: adicionado exemplo de encaminhamento via GitHub Actions. O webhook nativo do GitHub não é compatível diretamente porque assina requisições com HMAC e o endpoint atual exige Bearer token. O workflow Actions usa GitHub Secrets e converte os eventos para o contrato JSON do SWIRI.
+- A revisão de frontend QA foi ampliada para verificar o uso seguro de URL, prevenção de duplicidade e carregamento dos documentos legais.
+
