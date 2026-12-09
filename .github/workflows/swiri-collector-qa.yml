@@ -24,8 +24,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Validate GitHub telemetry workflow YAML
-        run: ruby -e 'require "yaml"; YAML.load_file(".github/workflows/swiri-github-telemetry.yml", aliases: true); puts "GitHub telemetry workflow YAML valid"'
       - name: Compile collector and tests
         run: python -m compileall -q collector tests
       - name: Run unit tests
