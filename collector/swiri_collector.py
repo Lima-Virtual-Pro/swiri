@@ -113,7 +113,7 @@ def classify_linux_event(ident,message):
             return "endpoint.linux.privileged_activity","medium"
         return None
     if ident=="su":
-        if any(s in low for s in ("authentication failure","FAILED SU")):
+        if any(s in low for s in ("authentication failure","failed su")):
             return "endpoint.linux.privileged_auth_failure","high"
         if "session opened" in low:
             return "endpoint.linux.privileged_activity","medium"
