@@ -502,7 +502,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.95.0";
 const URL="https://xacuawtdrdqjoyxmkykg.supabase.co";
 const KEY="sb_publishable_G_jbQLjCpqVYxSGT4LC7bw_9YBmjZWI";
-const sb=createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+const sb=createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:"pkce"}});
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const dt=v=>v?new Date(v).toLocaleString("pt-BR"):"—";
@@ -518,20 +518,20 @@ document.querySelectorAll("[data-legal-doc]").forEach(b=>b.addEventListener("cli
 setInterval(()=>$("#clock").textContent=new Date().toLocaleTimeString("pt-BR"),1000);
 function authOpen(){$("#authBg").classList.add("show");}function authClose(){$("#authBg").classList.remove("show");}
 $("#loginOpen").onclick=authOpen;$("#authClose").onclick=authClose;$("#authBg").addEventListener("click",e=>{if(e.target.id==="authBg")authClose();});
-async function getSession(){const r=await sb.auth.getSession();if(r.error)throw r.error;session=r.data.session;user=session?.user||null;return session;}
+let sessionReadPromise=null;async function getSession(){if(sessionReadPromise)return sessionReadPromise;sessionReadPromise=(async()=>{let lastError;for(let attempt=0;attempt<3;attempt++){try{const r=await sb.auth.getSession();if(r.error)throw r.error;session=r.data.session;user=session?.user||null;return session;}catch(e){lastError=e;const msg=String(e?.message||e);if(!/abort|lock|timeout/i.test(msg)||attempt===2)throw e;await new Promise(resolve=>setTimeout(resolve,250*(attempt+1)));}}throw lastError;})();try{return await sessionReadPromise;}finally{sessionReadPromise=null;}}
 async function api(path,method="GET",body){const s=await getSession();if(!s)throw Error("Faça login.");const r=await fetch(URL+"/functions/v1/swiri-api/"+path,{method,headers:{apikey:KEY,Authorization:"Bearer "+s.access_token,"Content-Type":"application/json"},body:body===undefined?undefined:JSON.stringify(body)});const j=await r.json().catch(()=>({error:"Resposta inválida"}));if(!r.ok||j.ok===false)throw Error(j.error||"HTTP "+r.status);return j;}
 async function ops(path,body){const s=await getSession();const r=await fetch(URL+"/functions/v1/swiri-ops"+path,{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+s.access_token,"Content-Type":"application/json"},body:JSON.stringify(body)});const j=await r.json().catch(()=>({error:"Resposta inválida"}));if(!r.ok||j.ok===false)throw Error(j.error||"HTTP "+r.status);return j;}
 async function query(table,cols="*"){const r=await sb.from(table).select(cols).eq("workspace_id",workspace.id).order("created_at",{ascending:false}).limit(100);if(r.error)throw r.error;return r.data||[];}
 $("#authForm").addEventListener("submit",async e=>{e.preventDefault();$("#authMessage").textContent="Autenticando…";const r=await sb.auth.signInWithPassword({email:$("#authEmail").value.trim(),password:$("#authPassword").value});if(r.error){$("#authMessage").textContent=r.error.message;return;}session=r.data.session;user=r.data.user;authClose();await boot();});
 $("#registerBtn").onclick=async()=>{if(!$("#legalAccept").checked){$("#authMessage").textContent="Para criar a conta, confirme a leitura e aceitação dos Termos de Uso e da Política de Privacidade.";return;}const r=await sb.auth.signUp({email:$("#authEmail").value.trim(),password:$("#authPassword").value,options:{data:{swiri_terms_version:"1.0",swiri_privacy_version:"1.0",swiri_legal_accepted_at:new Date().toISOString()}}});if(r.error){$("#authMessage").textContent=r.error.message;return;}if(r.data.session){session=r.data.session;user=r.data.user;authClose();await boot();}else $("#authMessage").textContent="Conta criada. Confirme o e-mail antes de entrar.";};
-$("#googleLoginBtn").onclick=async()=>{const r=await sb.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.href}});if(r.error)$("#authMessage").textContent=r.error.message;};
+$("#googleLoginBtn").onclick=async()=>{const b=$("#googleLoginBtn");b.disabled=true;$("#authMessage").textContent="Redirecionando para autenticação Google…";try{const r=await sb.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+location.pathname,queryParams:{prompt:"select_account"}}});if(r.error)throw r.error;}catch(e){$("#authMessage").textContent="Falha ao iniciar Google: "+(e?.message||String(e));b.disabled=false;}};
 $("#logoutBtn").onclick=async()=>{await sb.auth.signOut();session=null;user=null;workspace=null;$("#loginOpen").hidden=false;$("#logoutBtn").hidden=true;$("#workspaceSelect").disabled=true;$("#userLabel").textContent="Não autenticado";status("Sessão encerrada");page("dashboard");notice("Sessão encerrada.");};
 $("#workspaceSelect").onchange=async()=>{workspace=workspaces.find(w=>w.id===$("#workspaceSelect").value);await load();};
-async function boot(){try{await getSession();if(!user){authOpen();return;}$("#userLabel").textContent=user.email||"Usuário autenticado";$("#loginOpen").hidden=true;$("#logoutBtn").hidden=false;status("Sessão autenticada",true);
+let bootPromise=null;async function boot(){if(bootPromise)return bootPromise;bootPromise=(async()=>{try{await getSession();if(!user){$("#loginOpen").hidden=false;$("#logoutBtn").hidden=true;status("Aguardando autenticação");authOpen();return;}$("#userLabel").textContent=user.email||"Usuário autenticado";$("#loginOpen").hidden=true;$("#logoutBtn").hidden=false;status("Sessão autenticada",true);
  const w=await sb.from("swiri_workspaces").select("id,name").order("created_at");if(w.error)throw w.error;workspaces=w.data||[];
  if(!workspaces.length){const created=await api("workspace","POST",{name:"SWIRI — Workspace principal"});workspaces=[created.workspace];}
  workspace=workspaces.find(x=>x.id===workspace?.id)||workspaces[0];$("#workspaceSelect").innerHTML=workspaces.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");$("#workspaceSelect").value=workspace.id;$("#workspaceSelect").disabled=false;await load();authClose();
- }catch(e){status("Falha de conexão");notice(e.message,"danger");log(e.message,"t-crit");}}
+ }catch(e){status("Falha de inicialização");notice(e?.message||String(e),"danger");log(e?.stack||e?.message||String(e),"t-crit");}finally{bootPromise=null;}})();return bootPromise;}
 async function load(){if(!workspace)return;status("Sincronizando…");const jobs=await Promise.allSettled([
  api("dashboard?workspace_id="+encodeURIComponent(workspace.id)),query("swiri_assets"),query("swiri_integrations"),query("swiri_detections"),query("swiri_detection_rules"),query("swiri_playbooks"),query("swiri_playbook_runs"),query("swiri_qa_runs"),
  sb.from("swiri_audit_events").select("*").eq("workspace_id",workspace.id).order("created_at",{ascending:false}).limit(100)
@@ -566,18 +566,18 @@ function resetEngines(){log("Sem estado simulado para reiniciar; os indicadores 
 window.runAllEngines=runAllEngines;window.resetEngines=resetEngines;
 $("#runQaBtn").onclick=async()=>{
  const b=$("#runQaBtn");b.disabled=true;const checks=[];const add=(n,ok,d)=>checks.push({name:n,ok,detail:d});
- try{const s=await getSession();add("Sessão autenticada",!!s, s?"JWT válido":"Sessão ausente");
- for(const [name,path,auth] of [["API SWIRI","swiri-api/health",true],["Operações SWIRI","swiri-ops/health",true],["Ingestão webhook","swiri-ingest/health",false]]){try{const headers={apikey:KEY};if(auth)headers.Authorization="Bearer "+s.access_token;const r=await fetch(URL+"/functions/v1/"+path,{headers});const j=await r.json();add(name,r.ok&&j.ok===true,r.ok?"Endpoint operacional":"HTTP "+r.status);}catch(e){add(name,false,e.message);}}
- for(const t of ["swiri_assets","swiri_integrations","swiri_detection_rules","swiri_detections","swiri_playbooks","swiri_playbook_runs","swiri_qa_runs"]){try{const r=await sb.from(t).select("id",{head:true,count:"exact"}).eq("workspace_id",workspace.id);add(t,!r.error,r.error?r.error.message:"Consulta RLS autorizada");}catch(e){add(t,false,e.message);}}
+ try{const s=await getSession();add("Sessão autenticada",!!s, s?"Sessão válida":"Sessão ausente");if(!s){add("Workspace",false,"Entre no SWIRI antes de executar o QA.");}else if(!workspace?.id){add("Workspace",false,"Nenhum workspace foi carregado para a sessão.");}else{
+ for(const [name,path,auth] of [["API SWIRI","swiri-api/health",true],["Operações SWIRI","swiri-ops/health",true],["Ingestão webhook","swiri-ingest/health",false]]){try{const headers={apikey:KEY};if(auth)headers.Authorization="Bearer "+s.access_token;const r=await fetch(URL+"/functions/v1/"+path,{headers});const j=await r.json().catch(()=>({}));add(name,r.ok&&j.ok===true,r.ok?"Endpoint operacional":"HTTP "+r.status);}catch(e){add(name,false,e?.message||String(e));}}
+ for(const t of ["swiri_assets","swiri_integrations","swiri_detection_rules","swiri_detections","swiri_playbooks","swiri_playbook_runs","swiri_qa_runs"]){try{const r=await sb.from(t).select("id",{head:true,count:"exact"}).eq("workspace_id",workspace.id);add(t,!r.error,r.error?r.error.message:"Consulta RLS autorizada");}catch(e){add(t,false,e?.message||String(e));}}}
  try{const r=await sb.from("swiri_integration_credentials").select("id",{head:true,count:"exact"});add("Credenciais protegidas contra acesso do cliente",!!r.error,r.error?"Acesso direto bloqueado":"FALHA: credenciais expostas ao cliente");}catch(e){add("Credenciais protegidas contra acesso do cliente",true,"Acesso direto bloqueado");}
  }catch(e){add("Pré-requisitos",false,e.message);}
  const passed=checks.filter(x=>x.ok).length,failed=checks.length-passed;$("#qaTable").innerHTML=checks.map(x=>'<tr><td>'+esc(x.name)+'</td><td><span class="badge '+(x.ok?"low":"high")+'">'+(x.ok?"PASSOU":"FALHOU")+'</span></td><td>'+esc(x.detail)+'</td></tr>').join("");$("#qaSummary").textContent=passed+"/"+checks.length+" aprovados · "+failed+" falhas";
  try{const r=await sb.from("swiri_qa_runs").insert({workspace_id:workspace.id,suite:"SWIRI 2.0 — readiness baseline",status:failed?"failed":"passed",initiated_by:user.id,checks_total:checks.length,checks_passed:passed,checks_failed:failed,findings:checks,environment:{frontend:"GitHub Pages",backend:"Supabase Edge Functions",execution_mode:"manual_only"},completed_at:new Date().toISOString()});if(r.error)log("QA não persistido: "+r.error.message,"t-warn");else await load();}catch(e){log("QA não persistido: "+e.message,"t-warn");}
- b.disabled=false;
+ }catch(e){add("Execução do QA",false,e?.message||String(e));}finally{b.disabled=false;}
 };
-async function init(){try{const r=await sb.auth.getSession();session=r.data.session;user=session?.user||null;if(user)await boot();else{status("Aguardando autenticação");authOpen();}}catch(e){status("Falha de inicialização");notice(e.message,"danger");}}
-sb.auth.onAuthStateChange((event,s)=>{session=s;user=s?.user||null;});
-init();
+let authEventTimer=null;sb.auth.onAuthStateChange((event,s)=>{session=s||null;user=s?.user||null;if(authEventTimer)clearTimeout(authEventTimer);authEventTimer=setTimeout(()=>{if(event==="SIGNED_OUT"){workspace=null;workspaces=[];$("#loginOpen").hidden=false;$("#logoutBtn").hidden=true;$("#workspaceSelect").disabled=true;$("#userLabel").textContent="Não autenticado";status("Sessão encerrada");page("dashboard");return;}if(["INITIAL_SESSION","SIGNED_IN","TOKEN_REFRESHED","USER_UPDATED","PASSWORD_RECOVERY"].includes(event)){if(session)void boot();else{status("Aguardando autenticação");authOpen();}}},0);});
+async function init(){try{const s=await getSession();if(s)await boot();else{status("Aguardando autenticação");authOpen();}}catch(e){status("Falha de inicialização");notice(e?.message||String(e),"danger");log(e?.stack||e?.message||String(e),"t-crit");authOpen();}}
+void init();
 </script>
 </body>
 </html>
