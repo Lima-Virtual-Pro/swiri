@@ -1,0 +1,69 @@
+name: Forward GitHub activity to SWIRI
+
+on:
+  push:
+  issues:
+    types: [opened, edited, closed, reopened]
+  pull_request:
+    types: [opened, synchronize, closed, reopened]
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  forward:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send normalized event to SWIRI
+        env:
+          SWIRI_INGEST_URL: ${{ secrets.SWIRI_INGEST_URL }}
+          SWIRI_INGEST_TOKEN: ${{ secrets.SWIRI_INGEST_TOKEN }}
+          REPOSITORY: ${{ github.repository }}
+          ACTOR: ${{ github.actor }}
+          EVENT_NAME: ${{ github.event_name }}
+          ACTION_NAME: ${{ github.event.action || 'push' }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          REF_NAME: ${{ github.ref }}
+          SHA: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$SWIRI_INGEST_URL"
+          test -n "$SWIRI_INGEST_TOKEN"
+          jq -n \
+            --arg event_type "github.repository.activity" \
+            --arg external_event_id "github:$REPOSITORY:$RUN_ID:$RUN_ATTEMPT" \
+            --arg repository "$REPOSITORY" \
+            --arg actor "$ACTOR" \
+            --arg action "$ACTION_NAME" \
+            --arg event "$EVENT_NAME" \
+            --arg ref "$REF_NAME" \
+            --arg sha "$SHA" \
+            '{
+              event_type: $event_type,
+              severity: "low",
+              external_event_id: $external_event_id,
+              observed_at: (now | todateiso8601),
+              payload: {
+                asset_key: $repository,
+                platform: "github",
+                repository: $repository,
+                actor: $actor,
+                action: $action,
+                event_name: $event,
+                ref: $ref,
+                commit_sha: $sha
+              }
+            }' > event.json
+          curl --fail --silent --show-error \
+            --retry 3 --retry-all-errors --retry-delay 2 \
+            --max-time 20 \
+            -X POST "$SWIRI_INGEST_URL" \
+            -H "Authorization: Bearer $SWIRI_INGEST_TOKEN" \
+            -H "Content-Type: application/json" \
+            --data-binary @event.json
+          rm -f event.json
