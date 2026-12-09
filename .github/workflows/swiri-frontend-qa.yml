@@ -47,7 +47,7 @@ jobs:
           for i, (attrs, body) in enumerate(scripts):
               suffix = ".mjs" if attrs.get("type") == "module" else ".js"
               Path(f"/tmp/swiri-script-{i}{suffix}").write_text(body, encoding="utf-8")
-          if r"\\nwindow.__swiriModuleReady" in html:
+          if r"\nwindow.__swiriModuleReady" in html:
               raise SystemExit("FAIL: escape de quebra de linha literal encontrado")
           for required in ("id=\"loginOpen\"", "id=\"authBg\"", "data-page=\"dashboard\""):
               if required not in html:
