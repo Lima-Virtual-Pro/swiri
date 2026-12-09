@@ -4,7 +4,7 @@ import argparse, json, os, platform, socket, subprocess, sys, time, urllib.reque
 from datetime import datetime, timezone
 from pathlib import Path
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 WIN_IDS = {4625, 4672, 4688, 4697, 4720, 4728, 4732, 1102}
 WIN_FIELDS = {"LogonType","Status","SubStatus","AuthenticationPackageName","WorkstationName","IpAddress","ProcessName","ServiceName","TargetSid","PrivilegeList"}
 LINUX_IDS = {"sshd","sudo","su","audit","auditd"}
@@ -17,9 +17,23 @@ def load_config(path):
     for k in ("ingest_url","token"):
         if not isinstance(cfg.get(k),str) or not cfg[k].strip(): raise ValueError("Configuração ausente: "+k)
     if not cfg["ingest_url"].startswith("https://"): raise ValueError("ingest_url deve usar HTTPS")
-    if not cfg["token"].startswith("swiri_"): raise ValueError("Token SWIRI inválido")
-    cfg.setdefault("poll_seconds",15); cfg.setdefault("state_file",str(path.with_name("swiri-collector-state.json")))
-    cfg.setdefault("include_message_excerpt",False)
+    if not cfg["token"].startswith("swiri_") or any(c.isspace() for c in cfg["token"]):
+        raise ValueError("Token SWIRI inválido")
+    from urllib.parse import urlparse
+    parsed=urlparse(cfg["ingest_url"])
+    if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
+        raise ValueError("ingest_url deve ser HTTPS válido, sem credenciais embutidas")
+    poll=cfg.get("poll_seconds",15)
+    if isinstance(poll,bool) or not isinstance(poll,(int,float)) or not 5 <= poll <= 300:
+        raise ValueError("poll_seconds deve ser número entre 5 e 300")
+    state_file=cfg.get("state_file",str(path.with_name("swiri-collector-state.json")))
+    if not isinstance(state_file,str) or not state_file.strip():
+        raise ValueError("state_file deve ser um caminho válido")
+    excerpt=cfg.get("include_message_excerpt",False)
+    if not isinstance(excerpt,bool):
+        raise ValueError("include_message_excerpt deve ser booleano")
+    cfg["poll_seconds"]=int(poll); cfg["state_file"]=state_file
+    cfg["include_message_excerpt"]=excerpt
     return cfg
 
 def read_state(path):
@@ -82,15 +96,34 @@ def windows_events(last_id):
     return sorted(out,key=lambda x:x["record"])
 
 def classify_linux_event(ident,message):
-    low=message.lower()
+    """Classificação determinística e explicável; não representa probabilidade."""
+    ident=(ident or "").strip().lower()
+    low=(message or "").lower()
     if ident=="sshd":
-        if any(s in low for s in ("failed password","invalid user","authentication failure")):
+        if any(s in low for s in ("maximum authentication attempts exceeded","too many authentication failures")):
+            return "endpoint.linux.ssh_auth_failure","high"
+        if any(s in low for s in ("failed password","invalid user","authentication failure","failed publickey")):
             return "endpoint.linux.ssh_auth_failure","medium"
+        # Logins aceitos não são incidentes por si só; preservam-se fora do alerta.
         return None
-    if ident in ("sudo","su"):
-        return "endpoint.linux.privileged_activity","medium"
+    if ident=="sudo":
+        if any(s in low for s in ("authentication failure","a password is required","not in the sudoers")):
+            return "endpoint.linux.privileged_auth_failure","high"
+        if "command=" in low or "session opened" in low:
+            return "endpoint.linux.privileged_activity","medium"
+        return None
+    if ident=="su":
+        if any(s in low for s in ("authentication failure","FAILED SU")):
+            return "endpoint.linux.privileged_auth_failure","high"
+        if "session opened" in low:
+            return "endpoint.linux.privileged_activity","medium"
+        return None
     if ident in ("audit","auditd"):
-        return "endpoint.linux.audit_event",("high" if ("res=failed" in low or "result=failed" in low) else "low")
+        if "res=failed" in low or "result=failed" in low:
+            return "endpoint.linux.audit_event","high"
+        if any(s in low for s in ("user_login","user_auth","execve","avc: denied")):
+            return "endpoint.linux.audit_event","low"
+        return None
     return None
 
 def linux_events(cursor):
@@ -116,7 +149,8 @@ def linux_events(cursor):
     return out,scanned_cursor
 
 def send_windows(cfg,x):
-    eid=x["id"]; sev="critical" if eid==1102 else "high" if eid in {4672,4697,4720,4728,4732} else "medium"
+    eid=x["id"]
+    sev=("critical" if eid==1102 else "high" if eid in {4672,4697,4720,4728,4732} else "medium" if eid==4625 else "low")
     post(cfg,{"event_type":"endpoint.windows.security_event","severity":sev,"external_event_id":"win:"+x["host"]+":"+str(x["record"]),"observed_at":x["time"],"payload":{"asset_key":x["host"],"platform":"windows","provider":x["provider"],"event_id":eid,"record_id":x["record"],"event_data":x["fields"]}})
 
 def send_linux(cfg,x):
