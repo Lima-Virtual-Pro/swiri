@@ -1,8 +1,19 @@
 # SWIRI 2.0 — Security Web Intelligent Response Interface
 
+**Copyright © 2026 Nailson Lima**  
+**Contato:** onsite.limavirtual@gmail.com
+
 Plataforma web de operações de segurança cibernética da Lima Virtual. O SWIRI combina ingestão autenticada de telemetria, inventário de ativos, correlação determinística baseada em regras, gestão de incidentes, decisões auditáveis e playbooks controlados.
 
-> **Estado atual:** núcleo backend e console web integrados. A prontidão para operação com fontes externas depende de configurar cada fonte, mapear os eventos e executar o teste ponta a ponta no ambiente do cliente. Não há execução automática de comandos em endpoints, firewalls, identidades ou serviços externos.
+> **Estado atual:** núcleo backend e console web integrados. A prontidão para operação com fontes reais depende de testes ponta a ponta, homologação do agente nos sistemas operacionais suportados e definição de obrigações operacionais e contratuais. Não há execução automática de comandos em endpoints, firewalls, identidades ou serviços externos.
+
+## Documentos e governança
+
+- [Termos de Uso](termos.html)
+- [Política de Privacidade](privacidade.html)
+- [Relatório de auditoria técnica e pendências](AUDITORIA_TECNICA_E_COMERCIAL.md)
+
+Os documentos são informativos e devem ser conferidos contra a identidade jurídica do fornecedor, os contratos dos provedores, os fluxos reais de dados e o modelo comercial antes da contratação.
 
 ## Arquitetura implantada
 
@@ -133,8 +144,13 @@ Pendências para homologação profissional:
 
 A URL de ingestão é gerada pelo console. O painel utiliza o projeto Supabase da Lima Virtual; não publique chaves secretas nem compartilhe tokens de integração em issues, commits ou mensagens.
 
-Contato técnico: onsite.limavirtual@gmail.com
+Contato: onsite.limavirtual@gmail.com
 
+
+
+## Copyright e contato
+
+Copyright © 2026 Nailson Lima. Todos os direitos reservados sobre os materiais originais do projeto, ressalvadas as licenças de componentes de terceiros. Contato: onsite.limavirtual@gmail.com.
 
 ## Agente próprio SWIRI Collector
 
