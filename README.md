@@ -1,1 +1,136 @@
-# painel-de-oportunidades-5
+# SWIRI 2.0 — Security Web Intelligent Response Interface
+
+Plataforma web de operações de segurança cibernética da Lima Virtual. O SWIRI combina ingestão autenticada de telemetria, inventário de ativos, correlação determinística baseada em regras, gestão de incidentes, decisões auditáveis e playbooks controlados.
+
+> **Estado atual:** núcleo backend e console web integrados. A prontidão para operação com fontes externas depende de configurar cada fonte, mapear os eventos e executar o teste ponta a ponta no ambiente do cliente. Não há execução automática de comandos em endpoints, firewalls, identidades ou serviços externos.
+
+## Arquitetura implantada
+
+- **Frontend:** GitHub Pages, arquivo `index.html`, branch `portfoliolimavirtual`.
+- **Identidade e dados:** Supabase Auth + PostgreSQL, com RLS e isolamento por workspace.
+- **API de operações:** `swiri-api` — workspace, dashboard, incidentes, propostas de ação e decisões.
+- **Análise:** `swiri-analyze` — avaliação autenticada de eventos já persistidos e geração de detecções por regras.
+- **Playbooks:** `swiri-ops` — proposta e decisão de execuções, sempre em modo `manual_only`.
+- **Ingestão externa:** `swiri-ingest` — provisionamento/revogação de tokens e recebimento de eventos via webhook.
+
+O banco utiliza tabelas com prefixo `swiri_` para manter o domínio separado de outros produtos no mesmo projeto Supabase.
+
+## Capacidades do SWIRI 2.0
+
+1. Workspaces e papéis: owner, admin, analyst e viewer.
+2. Inventário de ativos com criticidade, ambiente e exposição à internet.
+3. Registro de integrações com estado explícito (pendente, ativa, degradada, desabilitada ou erro).
+4. Tokens de integração gerados sob autorização owner/admin; somente o hash é persistido.
+5. Limite de ingestão por credencial: 60 requisições por minuto.
+6. Tamanho máximo do evento: 256 KB; janela de evento: até 90 dias, com tolerância de 5 minutos no futuro.
+7. Deduplicação por `workspace_id + source + external_event_id`.
+8. Regras de detecção com correspondência JSON, versão, severidade e score.
+9. Ajuste contextual do risco por criticidade e exposição do ativo.
+10. Incidentes, propostas de ação, decisões e trilha de auditoria com hash encadeado.
+11. Playbooks com aprovação humana e registro do resultado/decisão.
+12. QA de prontidão com histórico por workspace.
+
+## Ingestão de telemetria
+
+### Provisionar uma fonte
+
+1. Entre no SWIRI.
+2. Abra **Integrações e Telemetria** e registre uma fonte.
+3. Clique em **Gerar token**. Somente owner/admin pode emitir credenciais.
+4. Copie o token imediatamente e guarde-o em um cofre de segredos. O token completo é exibido uma única vez; o banco armazena somente SHA-256.
+5. Configure o sistema de origem para enviar eventos ao endpoint exibido no console:
+
+```
+POST https://xacuawtdrdqjoyxmkykg.supabase.co/functions/v1/swiri-ingest/event
+Authorization: Bearer <TOKEN_DA_INTEGRACAO>
+Content-Type: application/json
+```
+
+### Contrato do evento
+
+```json
+{
+  "event_type": "identity.anomaly",
+  "severity": "high",
+  "external_event_id": "evt-2026-000001",
+  "observed_at": "2026-12-09T19:00:00Z",
+  "payload": {
+    "risk_indicator": "suspicious",
+    "asset_key": "host-001",
+    "principal": "service-account"
+  }
+}
+```
+
+Campos:
+- `event_type`: obrigatório; deve corresponder ao tipo configurado na regra.
+- `severity`: `low`, `medium`, `high` ou `critical`.
+- `external_event_id`: recomendado para idempotência/deduplicação.
+- `observed_at`: ISO 8601; padrão é o momento de recebimento.
+- `payload`: objeto JSON do evento. Evite inserir segredos, tokens, senhas ou dados pessoais desnecessários.
+- `source`: opcional; por padrão usa o provedor registrado na integração.
+
+A ingestão persiste o evento e executa a avaliação das regras ativas. A resposta informa quantas regras foram avaliadas e quantas detecções foram criadas.
+
+### Regras iniciais
+
+As regras são criadas desativadas e exigem mapeamento/validação antes da ativação:
+
+| Tipo de evento | Objetivo |
+|---|---|
+| `identity.anomaly` | Anomalia de identidade, sessão ou token |
+| `cloud.credential_use` | Uso suspeito de credencial em nuvem |
+| `endpoint.ransomware_indicator` | Indicadores comportamentais de ransomware |
+| `supply_chain.package_alert` | Alerta de dependência ou cadeia de suprimentos |
+| `ai.prompt_injection` | Possível prompt injection em agente/aplicação de IA |
+| `privilege.escalation` | Escalada de privilégio |
+
+A condição inicial do catálogo procura `payload.risk_indicator = "suspicious"`. Ajuste as condições ao formato real de cada fonte. Uma regra habilitada sem mapeamento adequado pode gerar falsos positivos ou deixar de reconhecer eventos.
+
+Para contextualizar risco, envie `payload.asset_key` correspondente ao identificador cadastrado em **Ativos**.
+
+### Revogar credencial
+
+Na tela de integrações, owner/admin pode revogar o token. A revogação invalida imediatamente a credencial no endpoint de ingestão.
+
+## Aprovações e execução
+
+- Propostas de ação exigem decisão de owner/admin.
+- Playbooks geram snapshots de etapas e exigem decisão humana.
+- Aprovar uma ação ou playbook **não executa comandos externos**.
+- O modo de execução permanece `manual_only`.
+- Integração futura com EDR, SIEM, firewall ou IAM deve incluir allowlists, escopo mínimo, idempotência, timeouts, validação de destino, rollback e aprovação reforçada.
+
+## Segurança e privacidade
+
+- JWT obrigatório nas funções de console, análise e operações.
+- O endpoint de ingestão usa token próprio, gerado com entropia criptográfica; o token completo não é persistido.
+- RLS ativo nas tabelas SWIRI; credenciais de integração sem leitura por anon/authenticated.
+- Segredos de serviço permanecem no ambiente Supabase, nunca no frontend.
+- Limites de tamanho, janela temporal e taxa reduzem abuso do endpoint.
+- Não envie segredos ou conteúdo pessoal sem necessidade operacional.
+- Hash encadeado é evidência de integridade, mas não substitui backup externo imutável, retenção e recuperação testada.
+
+## QA e limites conhecidos
+
+Verificações técnicas já realizadas:
+- Confirmação de tabelas, RLS, políticas e índices.
+- Confirmação de funções implantadas e JWT obrigatório onde aplicável.
+- Teste isolado de criação de workspace e catálogo padrão (6 regras e 4 playbooks), com remoção do workspace temporário.
+- Verificação de ausência de achados críticos pelo advisor de segurança no momento da consulta.
+- Verificação sintática do JavaScript do frontend e remoção dos dados/ações simulados.
+
+Pendências para homologação profissional:
+- Configurar pelo menos uma fonte real e concluir ingestão ponta a ponta.
+- Validar mapeamento de eventos, falsos positivos e cobertura com dados representativos.
+- Testar integração específica Wazuh/Sentinel/Defender/CrowdStrike; o endpoint atual é webhook genérico, não um conector nativo certificado.
+- Testar permissões com contas reais de owner/admin/analyst/viewer.
+- Testar recuperação, backup externo imutável, RTO/RPO e resposta a falhas.
+- Habilitar MFA adicional e proteção contra senhas vazadas no projeto Supabase compartilhado após avaliar impacto nos demais produtos.
+- Realizar pentest independente, revisão LGPD e validação de carga antes de produção crítica.
+
+## Operação
+
+A URL de ingestão é gerada pelo console. O painel utiliza o projeto Supabase da Lima Virtual; não publique chaves secretas nem compartilhe tokens de integração em issues, commits ou mensagens.
+
+Contato técnico: onsite.limavirtual@gmail.com
