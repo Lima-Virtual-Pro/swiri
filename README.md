@@ -134,3 +134,13 @@ Pendências para homologação profissional:
 A URL de ingestão é gerada pelo console. O painel utiliza o projeto Supabase da Lima Virtual; não publique chaves secretas nem compartilhe tokens de integração em issues, commits ou mensagens.
 
 Contato técnico: onsite.limavirtual@gmail.com
+
+
+## Conector nativo Wazuh
+
+O SWIRI inclui um endpoint especializado `/functions/v1/swiri-ingest/wazuh` e o script Wazuh Integrator `custom-swiri`. O adaptador valida o token por integração, normaliza alertas JSON, mapeia níveis Wazuh para severidade SWIRI, deduplica por ID do alerta e gera detecção-base quando nenhuma regra SWIRI personalizada corresponder. A pontuação-base é determinística e recebe bônus por criticidade e exposição do ativo; não é uma probabilidade calibrada.
+
+- Script: [integrations/wazuh/custom-swiri](integrations/wazuh/custom-swiri)
+- Procedimento de instalação, configuração e homologação: [integrations/wazuh/README.md](integrations/wazuh/README.md)
+- Ação externa permanece desabilitada; nenhuma resposta é executada em endpoints.
+- A homologação ponta a ponta requer um Wazuh Manager real e um alerta de teste no workspace correto.
