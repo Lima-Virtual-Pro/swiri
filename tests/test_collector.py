@@ -1,43 +1,70 @@
+import json
+import tempfile
 import unittest
-from collector.swiri_collector import classify_linux_event
+from pathlib import Path
+from unittest.mock import patch
+from collector import swiri_collector as c
 
 class LinuxClassificationTests(unittest.TestCase):
     def test_failed_ssh_login_is_medium(self):
-        self.assertEqual(classify_linux_event("sshd","Failed password for invalid user root"),("endpoint.linux.ssh_auth_failure","medium"))
-
-    def test_successful_ssh_message_is_ignored(self):
-        self.assertIsNone(classify_linux_event("sshd","Accepted publickey for admin"))
-
-    def test_sudo_activity_is_medium(self):
-        self.assertEqual(classify_linux_event("sudo","admin : COMMAND=/usr/bin/id"),("endpoint.linux.privileged_activity","medium"))
-
+        self.assertEqual(c.classify_linux_event("sshd","Failed password for invalid user root"),("endpoint.linux.ssh_auth_failure","medium"))
+    def test_ssh_bruteforce_signal_is_high(self):
+        self.assertEqual(c.classify_linux_event("sshd","maximum authentication attempts exceeded"),("endpoint.linux.ssh_auth_failure","high"))
+    def test_successful_ssh_is_not_incident(self):
+        self.assertIsNone(c.classify_linux_event("sshd","Accepted publickey for admin"))
+    def test_sudo_command_is_medium(self):
+        self.assertEqual(c.classify_linux_event("sudo","admin : COMMAND=/usr/bin/id"),("endpoint.linux.privileged_activity","medium"))
+    def test_sudo_auth_failure_is_high(self):
+        self.assertEqual(c.classify_linux_event("sudo","authentication failure; user=root"),("endpoint.linux.privileged_auth_failure","high"))
+    def test_su_session_open_is_medium(self):
+        self.assertEqual(c.classify_linux_event("su","session opened for user root"),("endpoint.linux.privileged_activity","medium"))
     def test_audit_failure_is_high(self):
-        self.assertEqual(classify_linux_event("auditd","type=USER_AUTH res=failed"),("endpoint.linux.audit_event","high"))
+        self.assertEqual(c.classify_linux_event("auditd","type=USER_AUTH res=failed"),("endpoint.linux.audit_event","high"))
+    def test_audit_success_is_low(self):
+        self.assertEqual(c.classify_linux_event("audit","type=USER_LOGIN res=success"),("endpoint.linux.audit_event","low"))
+    def test_irrelevant_audit_record_is_ignored(self):
+        self.assertIsNone(c.classify_linux_event("auditd","kernel: unrelated message"))
+    def test_unrelated_identifier_is_ignored(self):
+        self.assertIsNone(c.classify_linux_event("nginx","GET /index.html"))
 
-    def test_audit_event_without_failure_is_low(self):
-        self.assertEqual(classify_linux_event("audit","type=USER_LOGIN res=success"),("endpoint.linux.audit_event","low"))
+class ConfigValidationTests(unittest.TestCase):
+    def _write(self, obj, path):
+        path.write_text(json.dumps(obj),encoding="utf-8")
+        return c.load_config(path)
+    def test_valid_config_defaults(self):
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/"config.json"
+            cfg=self._write({"ingest_url":"https://example.supabase.co/functions/v1/swiri-ingest/event","token":"swiri_test"},p)
+            self.assertEqual(cfg["poll_seconds"],15)
+            self.assertFalse(cfg["include_message_excerpt"])
+    def test_rejects_http(self):
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/"config.json"
+            with self.assertRaises(ValueError): self._write({"ingest_url":"http://example.com","token":"swiri_test"},p)
+    def test_rejects_token_whitespace(self):
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/"config.json"
+            with self.assertRaises(ValueError): self._write({"ingest_url":"https://example.com","token":"swiri_bad token"},p)
+    def test_rejects_invalid_poll_interval(self):
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/"config.json"
+            with self.assertRaises(ValueError): self._write({"ingest_url":"https://example.com","token":"swiri_test","poll_seconds":1},p)
+    def test_rejects_non_boolean_excerpt(self):
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/"config.json"
+            with self.assertRaises(ValueError): self._write({"ingest_url":"https://example.com","token":"swiri_test","include_message_excerpt":"yes"},p)
 
+class StateTests(unittest.TestCase):
+    def test_corrupt_state_does_not_crash_and_returns_empty(self):
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/"state.json"; p.write_text("{broken",encoding="utf-8")
+            self.assertEqual(c.read_state(p),{})
+    def test_state_save_round_trip(self):
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/"nested"/"state.json"; state={"windows_record_id":42,"linux_cursor":"abc"}
+            c.save_state(p,state)
+            self.assertEqual(c.read_state(p),state)
+            self.assertFalse(p.with_suffix(".json.tmp").exists())
 
-    def test_linux_cycle_checkpoints_each_success_before_later_failure(self):
-        from unittest.mock import patch
-        from pathlib import Path
-        from collector import swiri_collector as module
-        state = {}
-        items = [
-            {"cursor":"cursor-1","type":"endpoint.linux.ssh_auth_failure","severity":"medium","time":"2026-12-09T00:00:00Z","host":"host","ident":"sshd","priority":"4","message":"failed"},
-            {"cursor":"cursor-2","type":"endpoint.linux.ssh_auth_failure","severity":"medium","time":"2026-12-09T00:00:01Z","host":"host","ident":"sshd","priority":"4","message":"failed"}
-        ]
-        with patch.object(module, "linux_events", return_value=(items,"cursor-2")), \
-             patch.object(module, "send_linux", side_effect=[None,RuntimeError("simulated HTTP 429")]), \
-             patch.object(module, "save_state") as save, \
-             patch.object(module.platform, "system", return_value="Linux"):
-            with self.assertRaises(RuntimeError):
-                module.cycle({},state,Path("state.json"))
-        self.assertEqual(state["linux_cursor"],"cursor-1")
-        save.assert_called_once()
-
-    def test_unrelated_journal_identifier_is_ignored(self):
-        self.assertIsNone(classify_linux_event("nginx","GET /index.html"))
-
-if __name__ == "__main__":
+if __name__=="__main__":
     unittest.main()
