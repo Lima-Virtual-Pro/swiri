@@ -8,6 +8,7 @@ on:
       - "tests/**"
       - "index.html"
       - ".github/workflows/swiri-github-telemetry.yml"
+      - ".github/workflows/swiri-collector-qa.yml"
       - "docs/INTEGRACAO_GITHUB.md"
       - "examples/github-actions-swiri.yml"
   pull_request:
