@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="no-referrer">
 <title>SWIRI — Security Web Intelligent Response Interface</title>
 <meta name="author" content="Nailson Lima">
 <meta name="description" content="SWIRI — Plataforma inteligente de resposta a incidentes de segurança cibernética. Copyright © 2026 Nailson Lima.">
@@ -551,7 +552,6 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.95.0";
 const URL="https://xacuawtdrdqjoyxmkykg.supabase.co";
 const KEY="sb_publishable_G_jbQLjCpqVYxSGT4LC7bw_9YBmjZWI";
 const sb=createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:"pkce"}});
-window.__swiriModuleReady=true;
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const dt=v=>v?new Date(v).toLocaleString("pt-BR"):"—";
@@ -676,6 +676,7 @@ $("#runQaBtn").onclick=async()=>{
 let authEventTimer=null;sb.auth.onAuthStateChange((event,s)=>{session=s||null;user=s?.user||null;if(authEventTimer)clearTimeout(authEventTimer);authEventTimer=setTimeout(()=>{if(event==="SIGNED_OUT"){workspace=null;workspaces=[];$("#loginOpen").hidden=false;$("#logoutBtn").hidden=true;$("#workspaceSelect").disabled=true;$("#userLabel").textContent="Não autenticado";status("Sessão encerrada");page("dashboard");return;}if(["INITIAL_SESSION","SIGNED_IN","TOKEN_REFRESHED","USER_UPDATED","PASSWORD_RECOVERY"].includes(event)){if(session)void boot();else{status("Aguardando autenticação");authOpen();}}},0);});
 async function init(){try{const s=await getSession();if(s)await boot();else{status("Aguardando autenticação");authOpen();}}catch(e){status("Falha de inicialização");notice(e?.message||String(e),"danger");log(e?.stack||e?.message||String(e),"t-crit");authOpen();}}
 void init();
+window.__swiriModuleReady=true;
 </script>
 </body>
 </html>
