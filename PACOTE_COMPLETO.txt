@@ -1,2 +1,3 @@
-SWIRI source package automation trigger.
+SWIRI complete source package automation trigger.
 Repository snapshot branch: portfoliolimavirtual.
+Archive format: ZIP; complete tracked source files.
