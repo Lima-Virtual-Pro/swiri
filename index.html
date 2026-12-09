@@ -430,9 +430,9 @@
         <div class="card" style="margin-bottom:16px"><h3>Registrar fonte</h3><form id="integrationForm" class="grid grid-2">
           <div class="field"><label>Provedor</label><select id="integrationProvider"><option value="swiri-collector">SWIRI Collector (próprio)</option><option value="microsoft-sentinel">Microsoft Sentinel</option><option value="microsoft-defender">Microsoft Defender</option><option value="crowdstrike">CrowdStrike</option><option value="syslog-cef">Syslog / CEF</option><option value="generic-webhook">Webhook genérico</option></select></div>
           <div class="field"><label>Nome da fonte</label><input id="integrationName" required maxlength="120" placeholder="Ex.: Servidor Windows - Matriz"></div>
-          <div class="field"><label>Modo</label><select id="integrationMode"><option value="webhook">Webhook</option><option value="agent">Agente</option><option value="polling">Polling</option><option value="manual">Manual</option></select></div>
+          <div class="field"><label>Modo</label><select id="integrationMode"><option value="webhook">Webhook (POST autenticado)</option><option value="agent">Agente (SWIRI Collector)</option><option value="polling">Polling (não implementado)</option><option value="manual">Manual (cadastro)</option></select></div>
           <div class="field" style="display:flex;align-items:end"><button class="btn btn-primary">Registrar fonte</button></div>
-        </form><p class="page-desc" style="margin:8px 0 0">Tokens e segredos não são solicitados nem armazenados no cadastro. A credencial é emitida separadamente e exibida uma única vez.</p></div>
+        </form><p class="page-desc" style="margin:8px 0 0">Tokens e segredos não são solicitados nem armazenados no cadastro. Webhook recebe POST normalizado com Bearer token; GitHub pode encaminhar via GitHub Actions. Agente funciona com SWIRI Collector. Polling ainda não possui conector ativo; Manual apenas registra a fonte. A credencial é emitida separadamente e exibida uma única vez.</p></div>
         <div class="card" style="margin-bottom:16px"><h3>Agente próprio SWIRI Collector</h3>
           <p class="page-desc">Coletor independente para Windows e Linux. Lê sinais selecionados dos logs nativos, normaliza e envia ao SWIRI por HTTPS. O backend gera priorização determinística quando não houver regra personalizada correspondente. Não exige plataforma de terceiros nem executa comandos de resposta.</p>
           <ol style="padding-left:20px;color:var(--text-dim);font-size:12px;line-height:1.8">
@@ -552,10 +552,27 @@ function status(msg,ok=false){$("#connectionStatus").textContent=(ok?"● ":"◌
 function log(msg,type="t-info"){const n=document.createElement("span");n.className="ln "+type;n.textContent="["+new Date().toLocaleTimeString("pt-BR")+"] "+msg;$("#console").appendChild(n);$("#console").scrollTop=$("#console").scrollHeight;}
 function page(p){document.querySelectorAll(".nav-item").forEach(n=>n.classList.toggle("active",n.dataset.page===p));document.querySelectorAll(".page").forEach(n=>n.classList.toggle("active",n.id==="page-"+p));$(".content").scrollTop=0;}
 document.querySelectorAll(".nav-item").forEach(n=>n.addEventListener("click",()=>page(n.dataset.page)));
-document.querySelectorAll("[data-legal-doc]").forEach(b=>b.addEventListener("click",()=>{$("#legalFrame").src=b.dataset.legalDoc;}));
+async function loadLegalDoc(path){
+  const statusEl=$("#legalLoadStatus"),frame=$("#legalFrame");
+  const safePath=path==="privacidade.html"?"./privacidade.html":"./termos.html";
+  statusEl.textContent="Verificando documento…";
+  try{
+    const response=await fetch(safePath,{method:"GET",cache:"no-store",credentials:"same-origin"});
+    if(!response.ok) throw new Error("HTTP "+response.status);
+    const html=await response.text();
+    if(!/<title>.*?(Termos de Uso|Política de Privacidade)/i.test(html)) throw new Error("Conteúdo do documento não reconhecido");
+    frame.src=safePath;
+    statusEl.textContent="Documento disponível para leitura.";
+  }catch(error){
+    statusEl.textContent="Documento indisponível no momento ("+(error?.message||String(error))+"). Tente novamente ou use o link direto no rodapé.";
+    log("Falha ao carregar documento legal: "+(error?.message||String(error)),"t-warn");
+  }
+}
+document.querySelectorAll("[data-legal-doc]").forEach(b=>b.addEventListener("click",()=>void loadLegalDoc(b.dataset.legalDoc)));
+void loadLegalDoc("termos.html");
 setInterval(()=>$("#clock").textContent=new Date().toLocaleTimeString("pt-BR"),1000);
 function authOpen(){$("#authBg").classList.add("show");}function authClose(){$("#authBg").classList.remove("show");}
-function cleanAuthUrl(){try{const u=new URL(location.href);["code","error","error_description","error_code"].forEach(k=>u.searchParams.delete(k));u.hash="";history.replaceState(history.state,document.title,u.pathname+u.search);}catch(e){log("Não foi possível limpar parâmetros de autenticação da URL: "+(e?.message||String(e)),"t-warn");}}
+function cleanAuthUrl(){try{const u=new window.URL(location.href);["code","error","error_description","error_code"].forEach(k=>u.searchParams.delete(k));u.hash="";history.replaceState(history.state,document.title,u.pathname+u.search);}catch(e){log("Não foi possível limpar parâmetros de autenticação da URL: "+(e?.message||String(e)),"t-warn");}}
 $("#loginOpen").onclick=authOpen;$("#authClose").onclick=authClose;$("#authBg").addEventListener("click",e=>{if(e.target.id==="authBg")authClose();});
 let sessionReadPromise=null;async function getSession(){if(sessionReadPromise)return sessionReadPromise;sessionReadPromise=(async()=>{let lastError;for(let attempt=0;attempt<3;attempt++){try{const r=await sb.auth.getSession();if(r.error)throw r.error;session=r.data.session;user=session?.user||null;return session;}catch(e){lastError=e;const msg=String(e?.message||e);if(!/abort|lock|timeout/i.test(msg)||attempt===2)throw e;await new Promise(resolve=>setTimeout(resolve,250*(attempt+1)));}}throw lastError;})();try{return await sessionReadPromise;}finally{sessionReadPromise=null;}}
 async function api(path,method="GET",body){const s=await getSession();if(!s)throw Error("Faça login.");const r=await fetch(URL+"/functions/v1/swiri-api/"+path,{method,headers:{apikey:KEY,Authorization:"Bearer "+s.access_token,"Content-Type":"application/json"},body:body===undefined?undefined:JSON.stringify(body)});const j=await r.json().catch(()=>({error:"Resposta inválida"}));if(!r.ok||j.ok===false)throw Error(j.error||"HTTP "+r.status);return j;}
@@ -598,7 +615,32 @@ function openIncident(id){const x=dash.incidents.find(i=>i.id===id);if(!x)return
 $("#modalBg").addEventListener("click",e=>{if(e.target.id==="modalBg")$("#modalBg").classList.remove("show");});
 async function decideAction(id,decision){try{await api("actions/"+id+"/decision","POST",{workspace_id:workspace.id,decision,note:"Decisão registrada no console."});notice("Decisão registrada; nenhuma ação externa foi executada.");await load();}catch(e){notice(e.message,"danger");}}
 async function decideRun(id,decision){try{await ops("/playbook-runs/"+id+"/decision",{workspace_id:workspace.id,decision,note:"Decisão registrada no console."});notice("Decisão registrada; execução permanece manual.");await load();}catch(e){notice(e.message,"danger");}}
-$("#integrationForm").onsubmit=async e=>{e.preventDefault();try{const r=await sb.from("swiri_integrations").insert({workspace_id:workspace.id,provider:$("#integrationProvider").value,display_name:$("#integrationName").value.trim(),ingest_mode:$("#integrationMode").value,status:"pending",created_by:user.id,config:{adapter_state:"not_configured"}});if(r.error)throw r.error;e.target.reset();notice("Fonte cadastrada como pendente; adaptador não conectado.");await load();}catch(x){notice(x.message,"danger");}};
+$("#integrationForm").onsubmit=async e=>{
+  e.preventDefault();
+  const provider=$("#integrationProvider").value;
+  const displayName=$("#integrationName").value.trim();
+  const ingestMode=$("#integrationMode").value;
+  if(!displayName){notice("Informe o nome da fonte.","warn");return;}
+  try{
+    const existing=await sb.from("swiri_integrations").select("id,display_name,ingest_mode,status").eq("workspace_id",workspace.id).eq("provider",provider).eq("display_name",displayName).maybeSingle();
+    if(existing.error)throw existing.error;
+    if(existing.data){
+      notice("Esta fonte já está cadastrada ("+existing.data.ingest_mode+"). Reutilize o registro existente na lista; não é necessário cadastrá-la novamente.","warn");
+      await load();return;
+    }
+    const r=await sb.from("swiri_integrations").insert({workspace_id:workspace.id,provider,display_name:displayName,ingest_mode:ingestMode,status:"pending",created_by:user.id,config:{adapter_state:"not_configured"}});
+    if(r.error){
+      if(r.error.code==="23505"){
+        notice("A fonte já foi cadastrada em outra solicitação. Atualizei a lista para reutilizar o registro existente.","warn");
+        await load();return;
+      }
+      throw r.error;
+    }
+    e.target.reset();
+    notice("Fonte cadastrada como pendente. A integração ainda precisa de credencial e envio de evento real.");
+    await load();
+  }catch(x){notice(x.message,"danger");}
+};
 $("#assetForm").onsubmit=async e=>{e.preventDefault();try{const r=await sb.from("swiri_assets").upsert({workspace_id:workspace.id,asset_key:$("#assetKey").value.trim(),name:$("#assetName").value.trim(),asset_type:$("#assetType").value,environment:$("#assetEnvironment").value,criticality:$("#assetCriticality").value,internet_exposed:$("#assetExposed").value==="true",created_by:user.id},{onConflict:"workspace_id,asset_key"});if(r.error)throw r.error;e.target.reset();notice("Ativo registrado.");await load();}catch(x){notice(x.message,"danger");}};
 async function runAllEngines(){try{const r=await sb.from("swiri_telemetry_events").select("id").eq("workspace_id",workspace.id).order("observed_at",{ascending:false}).limit(25);if(r.error)throw r.error;if(!r.data.length){notice("Sem telemetria. Configure um conector e ingira eventos reais.","warn");return;}let n=0,m=0;for(const ev of r.data){const s=await getSession();const a=await fetch(URL+"/functions/v1/swiri-analyze",{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+s.access_token,"Content-Type":"application/json"},body:JSON.stringify({workspace_id:workspace.id,event_id:ev.id})});const j=await a.json();if(!a.ok||j.ok===false)throw Error(j.error||"Falha na análise");n++;m+=j.matches_created||0;}log("Análise real: "+n+" eventos; "+m+" novas detecções.","t-ok");notice("Análise concluída: "+m+" detecções.");await load();}catch(e){notice(e.message,"danger");log(e.message,"t-crit");}}
 function resetEngines(){log("Sem estado simulado para reiniciar; os indicadores são calculados a partir dos dados persistidos.","t-info");renderEngines();}
