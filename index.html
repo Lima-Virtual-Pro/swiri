@@ -253,6 +253,24 @@
     .toast-wrap{left:12px;right:12px;bottom:12px}
     .toast{min-width:auto}
   }
+
+  /* Compatibilidade adicional com navegadores móveis e toque */
+  .nav-item{ -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
+  #loginOpen,.btn{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  @media (hover:none) and (pointer:coarse){
+    html,body{width:100%;max-width:100%;overflow-x:hidden}
+    .app{width:100%;min-width:0}
+    .main{display:flex;flex-direction:column;width:100%;min-width:0;overflow:visible}
+    .sidebar{display:flex;flex-direction:row;flex-wrap:nowrap;gap:6px;width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;padding:9px 10px;border-right:0;border-bottom:1px solid var(--border);-webkit-overflow-scrolling:touch}
+    .nav-item{flex:0 0 auto;min-height:42px;padding:9px 12px;font-size:12px;white-space:nowrap}
+    .nav-item span.label{display:inline!important}
+    .nav-badge{display:inline-flex!important}
+    .content{width:100%;min-width:0;max-width:100%;overflow-x:auto;padding:14px}
+    .grid-4{grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}
+    .grid-2{grid-template-columns:minmax(0,1fr)}
+    header{min-width:0}
+    .header-status{min-width:0;max-width:100%;flex-wrap:wrap}
+  }
 </style>
 </head>
 <body>
@@ -499,11 +517,40 @@
 <!-- ============ TOASTS ============ -->
 <div class="toast-wrap" id="toastWrap"></div>
 
+
+<!-- Fallback independente do módulo: navegação e abertura do login continuam clicáveis mesmo se a CDN do Supabase falhar. -->
+<script>
+(function(){
+  function bindFallback(){
+    document.addEventListener('click',function(ev){
+      var nav=ev.target.closest&&ev.target.closest('.nav-item[data-page]');
+      if(nav){
+        document.querySelectorAll('.nav-item').forEach(function(n){n.classList.toggle('active',n===nav);});
+        document.querySelectorAll('.page').forEach(function(p){p.classList.toggle('active',p.id==='page-'+nav.dataset.page);});
+        var content=document.querySelector('.content');if(content)content.scrollTop=0;
+      }
+      var login=ev.target.closest&&ev.target.closest('#loginOpen');
+      if(login){var modal=document.getElementById('authBg');if(modal)modal.classList.add('show');}
+    },true);
+    window.__swiriModuleReady=false;
+    window.setTimeout(function(){
+      if(!window.__swiriModuleReady){
+        var s=document.getElementById('connectionStatus');
+        if(s){s.textContent='Falha ao carregar autenticação — recarregue a página';s.style.color='#FFB020';}
+        var m=document.getElementById('authMessage');
+        if(m)m.textContent='O módulo de autenticação não carregou. Verifique a conexão e recarregue a página.';
+      }
+    },10000);
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bindFallback);else bindFallback();
+})();
+</script>
+
 <script type="module">
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.95.0";
 const URL="https://xacuawtdrdqjoyxmkykg.supabase.co";
 const KEY="sb_publishable_G_jbQLjCpqVYxSGT4LC7bw_9YBmjZWI";
-const sb=createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:"pkce"}});
+const sb=createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:"pkce"}});\nwindow.__swiriModuleReady=true;
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const dt=v=>v?new Date(v).toLocaleString("pt-BR"):"—";
