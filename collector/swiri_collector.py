@@ -81,31 +81,39 @@ def windows_events(last_id):
         out.append({"id":eid,"record":rid,"host":child(sysnode,"Computer") or socket.gethostname(),"provider":prov.attrib.get("Name","Security") if prov is not None else "Security","time":tm.attrib.get("SystemTime",now()) if tm is not None else now(),"fields":fields})
     return sorted(out,key=lambda x:x["record"])
 
+def classify_linux_event(ident,message):
+    low=message.lower()
+    if ident=="sshd":
+        if any(s in low for s in ("failed password","invalid user","authentication failure")):
+            return "endpoint.linux.ssh_auth_failure","medium"
+        return None
+    if ident in ("sudo","su"):
+        return "endpoint.linux.privileged_activity","medium"
+    if ident in ("audit","auditd"):
+        return "endpoint.linux.audit_event",("high" if ("res=failed" in low or "result=failed" in low) else "low")
+    return None
+
 def linux_events(cursor):
     cmd=["journalctl","--no-pager","--output=json"]
     if cursor: cmd += ["--after-cursor",cursor]
     else: cmd += ["--lines=200"]
     p=subprocess.run(cmd,capture_output=True,text=True,timeout=25,encoding="utf-8",errors="replace")
     if p.returncode: raise RuntimeError("Falha ao ler journald: "+p.stderr[:250])
-    out=[]
+    out=[]; scanned_cursor=""
     for line in p.stdout.splitlines():
         try: x=json.loads(line)
         except Exception: continue
+        row_cursor=str(x.get("__CURSOR") or "")
+        if row_cursor: scanned_cursor=row_cursor
         ident=str(x.get("SYSLOG_IDENTIFIER") or x.get("_COMM") or "").lower()
-        if ident not in LINUX_IDS: continue
-        msg=str(x.get("MESSAGE") or ""); low=msg.lower()
-        if ident=="sshd":
-            if not any(s in low for s in ("failed password","invalid user","authentication failure")): continue
-            typ,sev="endpoint.linux.ssh_auth_failure","medium"
-        elif ident in ("sudo","su"): typ,sev="endpoint.linux.privileged_activity","medium"
-        elif ident in ("audit","auditd"):
-            typ="endpoint.linux.audit_event"
-            sev="high" if ("res=failed" in low or "result=failed" in low) else "low"
-        else: continue
+        msg=str(x.get("MESSAGE") or "")
+        classification=classify_linux_event(ident,msg)
+        if not classification: continue
+        typ,sev=classification
         try: ts=datetime.fromtimestamp(int(x.get("__REALTIME_TIMESTAMP"))/1e6,timezone.utc).isoformat().replace("+00:00","Z")
         except Exception: ts=now()
-        out.append({"cursor":str(x.get("__CURSOR") or ""),"type":typ,"severity":sev,"time":ts,"host":str(x.get("_HOSTNAME") or socket.gethostname()),"ident":ident,"priority":str(x.get("PRIORITY") or ""),"message":msg[:400]})
-    return out
+        out.append({"cursor":row_cursor,"type":typ,"severity":sev,"time":ts,"host":str(x.get("_HOSTNAME") or socket.gethostname()),"ident":ident,"priority":str(x.get("PRIORITY") or ""),"message":msg[:400]})
+    return out,scanned_cursor
 
 def send_windows(cfg,x):
     eid=x["id"]; sev="critical" if eid==1102 else "high" if eid in {4672,4697,4720,4728,4732} else "medium"
@@ -123,13 +131,15 @@ def cycle(cfg,state,path):
             send_windows(cfg,x); state["windows_record_id"]=x["record"]; save_state(path,state); count+=1
     elif platform.system()=="Linux":
         cursor=str(state.get("linux_cursor") or "")
-        for x in linux_events(cursor):
+        items,scanned_cursor=linux_events(cursor)
+        # Só avança o cursor depois de entregar todos os eventos selecionados.
+        # Se um envio falhar, o próximo ciclo pode reenviar itens anteriores;
+        # a deduplicação do SWIRI neutraliza esses reenvios sem pular eventos.
+        for x in items:
             send_linux(cfg,x); count+=1
-        p=subprocess.run(["journalctl","--no-pager","--output=json","--lines=1"],capture_output=True,text=True,timeout=15)
-        if p.returncode==0 and p.stdout.strip():
-            try: state["linux_cursor"]=str(json.loads(p.stdout.splitlines()[-1]).get("__CURSOR") or "")
-            except Exception: pass
-        if state.get("linux_cursor"): save_state(path,state)
+        if scanned_cursor:
+            state["linux_cursor"]=scanned_cursor
+            save_state(path,state)
     else: raise RuntimeError("Sistema operacional não suportado")
     return count
 
