@@ -94,10 +94,14 @@ def linux_events(cursor):
         ident=str(x.get("SYSLOG_IDENTIFIER") or x.get("_COMM") or "").lower()
         if ident not in LINUX_IDS: continue
         msg=str(x.get("MESSAGE") or ""); low=msg.lower()
-        if ident=="sshd" and any(s in low for s in ("failed password","invalid user","authentication failure")):
+        if ident=="sshd":
+            if not any(s in low for s in ("failed password","invalid user","authentication failure")): continue
             typ,sev="endpoint.linux.ssh_auth_failure","medium"
         elif ident in ("sudo","su"): typ,sev="endpoint.linux.privileged_activity","medium"
-        else: typ,sev="endpoint.linux.audit_event","high"
+        elif ident in ("audit","auditd"):
+            typ="endpoint.linux.audit_event"
+            sev="high" if ("res=failed" in low or "result=failed" in low) else "low"
+        else: continue
         try: ts=datetime.fromtimestamp(int(x.get("__REALTIME_TIMESTAMP"))/1e6,timezone.utc).isoformat().replace("+00:00","Z")
         except Exception: ts=now()
         out.append({"cursor":str(x.get("__CURSOR") or ""),"type":typ,"severity":sev,"time":ts,"host":str(x.get("_HOSTNAME") or socket.gethostname()),"ident":ident,"priority":str(x.get("PRIORITY") or ""),"message":msg[:400]})
