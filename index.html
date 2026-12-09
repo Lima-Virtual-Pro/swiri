@@ -456,7 +456,7 @@
 <!-- ============ AUTENTICAÇÃO ============ -->
 <div class="modal-bg" id="authBg"><div class="modal" style="max-width:440px">
   <h3>Acesso seguro ao SWIRI</h3><p>Entre com sua conta. Os dados são isolados por workspace e protegidos por sessão autenticada.</p>
-  <form id="authForm"><div class="field"><label>E-mail</label><input id="authEmail" type="email" autocomplete="username" required></div><div class="field"><label>Senha</label><input id="authPassword" type="password" autocomplete="current-password" required minlength="8></div>
+  <form id="authForm"><div class="field"><label>E-mail</label><input id="authEmail" type="email" autocomplete="username" required></div><div class="field"><label>Senha</label><input id="authPassword" type="password" autocomplete="current-password" required minlength="8"></div>
   <div class="action-actions"><button class="btn btn-primary" type="submit">Entrar</button><button class="btn btn-ghost" type="button" id="registerBtn">Criar conta</button></div></form>
   <div class="modal-actions"><button class="btn btn-ghost" id="googleLoginBtn" type="button">Entrar com Google</button><button class="btn btn-ghost" id="authClose" type="button">Fechar</button></div><p id="authMessage" style="margin-top:10px"></p>
 </div></div>
@@ -543,7 +543,7 @@ $("#runQaBtn").onclick=async()=>{
  b.disabled=false;
 };
 async function init(){try{const r=await sb.auth.getSession();session=r.data.session;user=session?.user||null;if(user)await boot();else{status("Aguardando autenticação");authOpen();}}catch(e){status("Falha de inicialização");notice(e.message,"danger");}}
-sb.auth.onAuthStateChange((event,s)=>{session=s;user=s?.user||null;if(user&&event==="SIGNED_IN")boot();});
+sb.auth.onAuthStateChange((event,s)=>{session=s;user=s?.user||null;});
 init();
 </script>
 </body>
