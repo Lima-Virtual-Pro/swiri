@@ -39,8 +39,16 @@ def load_config(path):
 def read_state(path):
     try:
         obj=json.loads(path.read_text(encoding="utf-8"))
-        return obj if isinstance(obj,dict) else {}
-    except FileNotFoundError: return {}
+        if isinstance(obj,dict): return obj
+        print("AVISO: checkpoint não é um objeto JSON; reiniciando estado vazio.",file=sys.stderr)
+        return {}
+    except FileNotFoundError:
+        return {}
+    except (json.JSONDecodeError,OSError) as e:
+        # Não interrompe o agente por corrupção/indisponibilidade do checkpoint,
+        # mas deixa o fato explícito para investigação e possível reprocessamento.
+        print("AVISO: checkpoint ilegível ("+str(e)+"); estado reiniciado. Verifique possível reenvio de eventos.",file=sys.stderr)
+        return {}
 
 def save_state(path,state):
     path.parent.mkdir(parents=True,exist_ok=True); tmp=path.with_suffix(path.suffix+".tmp")
