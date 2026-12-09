@@ -1,0 +1,29 @@
+name: SWIRI Complete Source Package
+on:
+  push:
+    branches: [portfoliolimavirtual]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout complete repository
+        uses: actions/checkout@v4
+        with:
+          ref: portfoliolimavirtual
+          fetch-depth: 0
+      - name: Create source ZIP
+        run: |
+          mkdir -p dist
+          git archive --format=zip --prefix=SWIRI/ HEAD -o dist/SWIRI_atualizado.zip
+          unzip -l dist/SWIRI_atualizado.zip
+      - name: Upload ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SWIRI_atualizado
+          path: dist/SWIRI_atualizado.zip
+          if-no-files-found: error
+          retention-days: 30
