@@ -123,7 +123,7 @@ Verificações técnicas já realizadas:
 Pendências para homologação profissional:
 - Configurar pelo menos uma fonte real e concluir ingestão ponta a ponta.
 - Validar mapeamento de eventos, falsos positivos e cobertura com dados representativos.
-- Testar integração específica Wazuh/Sentinel/Defender/CrowdStrike; o endpoint atual é webhook genérico, não um conector nativo certificado.
+- Homologar o SWIRI Collector em hosts Windows e Linux reais; conectores de terceiros permanecem opcionais e não são pré-requisito do produto.
 - Testar permissões com contas reais de owner/admin/analyst/viewer.
 - Testar recuperação, backup externo imutável, RTO/RPO e resposta a falhas.
 - Habilitar MFA adicional e proteção contra senhas vazadas no projeto Supabase compartilhado após avaliar impacto nos demais produtos.
@@ -136,11 +136,11 @@ A URL de ingestão é gerada pelo console. O painel utiliza o projeto Supabase d
 Contato técnico: onsite.limavirtual@gmail.com
 
 
-## Conector nativo Wazuh
+## Agente próprio SWIRI Collector
 
-O SWIRI inclui um endpoint especializado `/functions/v1/swiri-ingest/wazuh` e o script Wazuh Integrator `custom-swiri`. O adaptador valida o token por integração, normaliza alertas JSON, mapeia níveis Wazuh para severidade SWIRI, deduplica por ID do alerta e gera detecção-base quando nenhuma regra SWIRI personalizada corresponder. A pontuação-base é determinística e recebe bônus por criticidade e exposição do ativo; não é uma probabilidade calibrada.
+O SWIRI oferece um agente próprio piloto para Windows e Linux, independente de Wazuh ou SIEM externo. A versão 0.1.0 coleta eventos selecionados do Windows Security Event Log e journald, normaliza e envia pelo endpoint genérico autenticado `/functions/v1/swiri-ingest/event`.
 
-- Script: [integrations/wazuh/custom-swiri](integrations/wazuh/custom-swiri)
-- Procedimento de instalação, configuração e homologação: [integrations/wazuh/README.md](integrations/wazuh/README.md)
-- Ação externa permanece desabilitada; nenhuma resposta é executada em endpoints.
-- A homologação ponta a ponta requer um Wazuh Manager real e um alerta de teste no workspace correto.
+- Código: [collector/swiri_collector.py](collector/swiri_collector.py)
+- Instalação e configuração: [collector/README.md](collector/README.md)
+- O agente não executa comandos remotos e não envia logs completos por padrão.
+- A versão atual é piloto técnico, sem fila local durável, serviço instalável ou homologação em hosts reais. Não declarar produção antes dos testes de campo.
