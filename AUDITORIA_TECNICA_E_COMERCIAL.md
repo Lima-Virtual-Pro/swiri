@@ -32,6 +32,7 @@ Revisão estática do frontend index.html, documentação, agente collector/swir
 - Autenticação de usuário por Supabase Auth nas funções de API, análise e operações.
 - Verificação de associação e papel do usuário ao workspace nas rotas administrativas.
 - RLS com separação por workspace_id e papéis owner/admin/analyst/viewer conforme operação.
+- Privilégios SQL de anon revogados em todas as tabelas swiri_*; authenticated recebeu somente SELECT/INSERT/UPDATE/DELETE necessários por tabela, sem TRUNCATE, REFERENCES ou TRIGGER. Verificação posterior confirmou anon sem SELECT e authenticated sem TRUNCATE em todas as tabelas do domínio.
 - Credenciais de integração protegidas por hash e não recuperáveis em texto claro após a emissão.
 - Provisionamento e revogação de credenciais restritos a owner/admin.
 - Limitação de ingestão por credencial: 60 requisições por minuto.
@@ -52,6 +53,7 @@ Revisão estática do frontend index.html, documentação, agente collector/swir
 7. Corrigida a retomada Linux do Collector: cursor avança após cada evento entregue com sucesso, evitando reprocessamento ilimitado do mesmo lote quando o limite 60/min é atingido.
 8. Melhorada a classificação de eventos Linux para ignorar mensagens SSH de autenticação bem-sucedida e reduzir falsos positivos.
 9. Adicionados testes unitários de classificação Linux e de checkpoint após falha parcial, além de workflow GitHub Actions para compilação e testes.
+10. Cadastro de novas contas passou a exigir marcação explícita de aceitação dos Termos e da Política; versão e data/hora são incluídas nos metadados de autenticação. Esse registro é evidência operacional, não trilha imutável ou assinatura eletrônica qualificada.
 
 ## 5. Limitações funcionais ainda existentes
 
@@ -75,7 +77,7 @@ Revisão estática do frontend index.html, documentação, agente collector/swir
 | Alta | Inventário contratual de provedores e transferência internacional | Confirmar regiões, suboperadores, contratos e mecanismo legal de transferência |
 | Alta | Identificação jurídica do fornecedor | Confirmar nome empresarial ou pessoa contratante, CPF/CNPJ, endereço e representante para documentos comerciais |
 | Alta | SLA e suporte | Definir disponibilidade, atendimento, severidades, horários, RTO/RPO e limites de suporte |
-| Média | CI efetivamente executado | Confirmar workflow verde; workflow criado, execução ainda não comprovada nesta auditoria |
+| Média | CI efetivamente executado | Workflow GitHub Actions #7 concluído com sucesso (compilação e testes unitários) |
 | Média | Teste de carga e rate limit | Medir eventos/minuto, latência, filas, comportamento em 429/5xx e recuperação |
 | Média | Revisão de papéis e cenários RLS | Testes negativos reais para owner/admin/analyst/viewer e isolamento entre workspaces |
 | Média | Processo de vulnerabilidades e atualização | Canal de reporte, triagem, prazos, changelog e política de correção |
@@ -90,7 +92,7 @@ A política registra expressamente que prazos concretos de retenção, localiza�
 
 **Resultado: pronto para avaliação controlada e piloto técnico limitado; não homologado para produção crítica nem para comercialização com promessas de SLA ou conformidade garantida.**
 
-As correções documentais e de código desta revisão foram aplicadas ao branch ativo. A entrega comercial final depende principalmente de pentest, testes reais de agente, continuidade/backup, DPA, retenção e identificação jurídica/contratual do fornecedor.
+As correções documentais, de código e de privilégios SQL desta revisão foram aplicadas ao branch ativo e ao projeto Supabase. A entrega comercial final depende principalmente de pentest, testes reais de agente, continuidade/backup, DPA, retenção e identificação jurídica/contratual do fornecedor.
 
 ## 9. Referências normativas
 
