@@ -68,7 +68,7 @@ Campos:
 - `external_event_id`: recomendado para idempotência/deduplicação.
 - `observed_at`: ISO 8601; padrão é o momento de recebimento.
 - `payload`: objeto JSON do evento. Evite inserir segredos, tokens, senhas ou dados pessoais desnecessários.
-- `source`: opcional; por padrão usa o provedor registrado na integração.
+- `source`: definido pelo servidor com o provedor registrado na integração; o cliente não pode falsificar essa origem.
 
 A ingestão persiste o evento e executa a avaliação das regras ativas. A resposta informa quantas regras foram avaliadas e quantas detecções foram criadas.
 
