@@ -1,0 +1,78 @@
+name: SWIRI Frontend QA
+
+on:
+  push:
+    branches: [portfoliolimavirtual]
+    paths:
+      - 'index.html'
+      - '.github/workflows/swiri-frontend-qa.yml'
+  workflow_dispatch:
+
+jobs:
+  frontend-static-qa:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Extract and validate inline JavaScript
+        run: |
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+
+          class Scripts(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.items = []
+                  self.current = None
+              def handle_starttag(self, tag, attrs):
+                  if tag.lower() == "script":
+                      self.current = dict(attrs)
+                      self.items.append([self.current, ""])
+              def handle_data(self, data):
+                  if self.current is not None:
+                      self.items[-1][1] += data
+              def handle_endtag(self, tag):
+                  if tag.lower() == "script":
+                      self.current = None
+
+          html = Path("index.html").read_text(encoding="utf-8")
+          parser = Scripts()
+          parser.feed(html)
+          scripts = [(attrs, body) for attrs, body in parser.items if body.strip()]
+          if not scripts:
+              raise SystemExit("FAIL: nenhum script encontrado")
+          for i, (attrs, body) in enumerate(scripts):
+              suffix = ".mjs" if attrs.get("type") == "module" else ".js"
+              Path(f"/tmp/swiri-script-{i}{suffix}").write_text(body, encoding="utf-8")
+          if r"\\nwindow.__swiriModuleReady" in html:
+              raise SystemExit("FAIL: escape de quebra de linha literal encontrado")
+          for required in ("id=\"loginOpen\"", "id=\"authBg\"", "data-page=\"dashboard\""):
+              if required not in html:
+                  raise SystemExit(f"FAIL: elemento essencial ausente: {required}")
+          print(f"OK: {len(scripts)} bloco(s) JavaScript extraído(s)")
+          PY
+          for file in /tmp/swiri-script-*; do
+            echo "Checking $file"
+            node --check "$file"
+          done
+      - name: Check frontend auth and mobile safeguards
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          s = Path("index.html").read_text(encoding="utf-8")
+          checks = {
+              "Supabase auth client": "createClient(URL,KEY" in s,
+              "OAuth redirect to current app": "redirectTo:location.origin+location.pathname" in s,
+              "auth URL cleanup": "cleanAuthUrl()" in s,
+              "independent click fallback": "Fallback independente do módulo" in s,
+              "touch layout": "pointer:coarse" in s,
+              "mobile viewport": 'name="viewport"' in s,
+          }
+          for name, ok in checks.items():
+              print(("PASS" if ok else "FAIL") + " " + name)
+          if not all(checks.values()):
+              raise SystemExit(1)
+          PY
