@@ -137,7 +137,11 @@ def cycle(cfg,state,path):
         # a deduplicação do SWIRI neutraliza esses reenvios sem pular eventos.
         for x in items:
             send_linux(cfg,x); count+=1
-        if scanned_cursor:
+            # Checkpoint por evento entregue: se o limite 60/min ou uma falha
+            # interromper o lote, o próximo ciclo retoma após o último sucesso.
+            state["linux_cursor"]=x["cursor"]
+            save_state(path,state)
+        if scanned_cursor and (not items or state.get("linux_cursor") != scanned_cursor):
             state["linux_cursor"]=scanned_cursor
             save_state(path,state)
     else: raise RuntimeError("Sistema operacional não suportado")
