@@ -68,11 +68,13 @@ jobs:
           checks = {
               "Supabase auth client": "createClient(URL,KEY" in s,
               "OAuth redirect to current app": "redirectTo:location.origin+location.pathname" in s,
-              "auth URL cleanup": "cleanAuthUrl()" in s,
+              "auth URL cleanup avoids URL shadowing": "new window.URL(location.href)" in s,
               "independent click fallback": "Fallback independente do módulo" in s,
               "touch layout": "pointer:coarse" in s,
               "mobile viewport": 'name="viewport"' in s,
               "no-referrer policy": 'name="referrer" content="no-referrer"' in s,
+              "duplicate integration guard": "23505" in s and "maybeSingle()" in s,
+              "legal document loader": "async function loadLegalDoc(path)" in s and "Documento indisponível" in s,
               "legacy OAuth callback shim": 'location.replace(target.href)' in callback and 'target.search=location.search' in callback and 'target.hash=location.hash' in callback,
           }
           for name, ok in checks.items():
