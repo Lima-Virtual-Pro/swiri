@@ -256,8 +256,8 @@
   }
 
   /* Compatibilidade adicional com navegadores móveis e toque */
-  .nav-item{ -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
-  #loginOpen,.btn{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  .nav-item,.nav-item *{ -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
+  #loginOpen,.btn{touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
   @media (hover:none) and (pointer:coarse){
     html,body{width:100%;max-width:100%;overflow-x:hidden}
     .app{width:100%;min-width:0}
