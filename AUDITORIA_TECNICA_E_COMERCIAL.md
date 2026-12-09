@@ -77,7 +77,7 @@ Revisão estática do frontend index.html, documentação, agente collector/swir
 | Alta | Inventário contratual de provedores e transferência internacional | Confirmar regiões, suboperadores, contratos e mecanismo legal de transferência |
 | Alta | Identificação jurídica do fornecedor | Confirmar nome empresarial ou pessoa contratante, CPF/CNPJ, endereço e representante para documentos comerciais |
 | Alta | SLA e suporte | Definir disponibilidade, atendimento, severidades, horários, RTO/RPO e limites de suporte |
-| Média | CI efetivamente executado | Workflow GitHub Actions #7 concluído com sucesso (compilação e testes unitários) |
+| Média | CI efetivamente executado | Workflow GitHub Actions #8 concluído com sucesso; o workflow #7 também passou (compilação e testes unitários) |
 | Média | Teste de carga e rate limit | Medir eventos/minuto, latência, filas, comportamento em 429/5xx e recuperação |
 | Média | Revisão de papéis e cenários RLS | Testes negativos reais para owner/admin/analyst/viewer e isolamento entre workspaces |
 | Média | Processo de vulnerabilidades e atualização | Canal de reporte, triagem, prazos, changelog e política de correção |
