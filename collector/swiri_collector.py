@@ -82,8 +82,9 @@ def windows_events(last_id):
     return sorted(out,key=lambda x:x["record"])
 
 def linux_events(cursor):
-    cmd=["journalctl","--no-pager","--output=json","--lines=200"]
+    cmd=["journalctl","--no-pager","--output=json"]
     if cursor: cmd += ["--after-cursor",cursor]
+    else: cmd += ["--lines=200"]
     p=subprocess.run(cmd,capture_output=True,text=True,timeout=25,encoding="utf-8",errors="replace")
     if p.returncode: raise RuntimeError("Falha ao ler journald: "+p.stderr[:250])
     out=[]
