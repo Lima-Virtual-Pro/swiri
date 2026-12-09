@@ -299,7 +299,11 @@
       </div>
     </div>
     <div class="header-status">
-      <span><span class="pulse-dot"></span>Sistemas operacionais</span>
+      <span id="connectionStatus">Backend aguardando sessão</span>
+      <select id="workspaceSelect" disabled aria-label="Workspace" style="background:#0a0e14;color:var(--text);border:1px solid var(--border);border-radius:6px;padding:7px;max-width:170px"><option>Workspace</option></select>
+      <span id="userLabel">Não autenticado</span>
+      <button class="btn btn-primary btn-sm" id="loginOpen">Entrar</button>
+      <button class="btn btn-ghost btn-sm" id="logoutBtn" hidden>Sair</button>
       <span class="clock" id="clock">--:--:--</span>
     </div>
   </header>
@@ -314,6 +318,11 @@
       <div class="nav-item" data-page="approvals"><span class="ico">✓</span><span class="label">Aprovações</span><span class="nav-badge" id="navAppBadge">4</span></div>
       <div class="nav-item" data-page="engines"><span class="ico">⚙</span><span class="label">Motores IA</span></div>
       <div class="nav-item" data-page="audit"><span class="ico">▤</span><span class="label">Auditoria</span></div>
+      <div class="nav-item" data-page="integrations"><span class="ico">⇄</span><span class="label">Integrações</span></div>
+      <div class="nav-item" data-page="assets"><span class="ico">▣</span><span class="label">Ativos</span></div>
+      <div class="nav-item" data-page="detections"><span class="ico">⌁</span><span class="label">Detecções</span></div>
+      <div class="nav-item" data-page="playbooks"><span class="ico">⚙</span><span class="label">Playbooks</span></div>
+      <div class="nav-item" data-page="qa"><span class="ico">✓</span><span class="label">QA / Homologação</span></div>
     </nav>
 
     <!-- CONTENT -->
@@ -325,17 +334,17 @@
         <p class="page-desc">Visão em tempo real do estado de segurança e prontidão operacional.</p>
 
         <div class="grid grid-4" style="margin-bottom:20px">
-          <div class="card"><h3>Incidentes ativos</h3><div class="metric red" id="mActive">3</div><div class="metric-sub">2 críticos · 1 médio</div></div>
-          <div class="card"><h3>Aprovações pendentes</h3><div class="metric amber" id="mPending">4</div><div class="metric-sub">Aguardando decisão humana</div></div>
-          <div class="card"><h3>Ações auto-executadas</h3><div class="metric green" id="mAuto">12</div><div class="metric-sub">Últimas 24h · todas reversíveis</div></div>
-          <div class="card"><h3>Score de confiança médio</h3><div class="metric cyan" id="mConf">0.86</div><div class="metric-sub">Limiar mínimo: 0.70</div></div>
+          <div class="card"><h3>Incidentes ativos</h3><div class="metric red" id="mActive">—</div><div class="metric-sub">Workspace autenticado</div></div>
+          <div class="card"><h3>Aprovações pendentes</h3><div class="metric amber" id="mPending">—</div><div class="metric-sub">Aguardando decisão humana</div></div>
+          <div class="card"><h3>Ações auto-executadas</h3><div class="metric green" id="mAuto">0</div><div class="metric-sub">Execução externa desabilitada</div></div>
+          <div class="card"><h3>Score de confiança médio</h3><div class="metric cyan" id="mConf">—</div><div class="metric-sub">Média das detecções reais</div></div>
         </div>
 
         <div class="grid grid-2">
           <div class="card">
             <h3>Console de Inteligência (tempo real)</h3>
             <div class="console" id="console">
-              <span class="ln t-dim">[SWIRI] Inicializando motores de inteligência...</span>
+              <span class="ln t-dim">[SWIRI] Aguardando autenticação e telemetria real.</span>
             </div>
           </div>
           <div class="card">
@@ -397,7 +406,7 @@
       <!-- ===== AUDITORIA ===== -->
       <div class="page" id="page-audit">
         <h2 class="page-title">Trilha de Auditoria</h2>
-        <p class="page-desc">Registro append-only com hash encadeado (SHA-256 simulado) de todas as decisões.</p>
+        <p class="page-desc">Eventos persistidos no backend, com hash encadeado SHA-256 e trilha append-only.</p>
         <div class="card" style="padding:0;overflow:hidden">
           <table>
             <thead><tr><th>#</th><th>Timestamp</th><th>Evento</th><th>Ator</th><th>Hash</th></tr></thead>
@@ -406,9 +415,51 @@
         </div>
       </div>
 
+      <div class="page" id="page-integrations">
+        <h2 class="page-title">Integrações e Telemetria</h2><p class="page-desc">Cadastro e estado das fontes. O cadastro não significa conexão ativa.</p>
+        <div class="card" style="margin-bottom:16px"><h3>Registrar fonte</h3><form id="integrationForm" class="grid grid-2">
+          <div class="field"><label>Provedor</label><select id="integrationProvider"><option value="wazuh">Wazuh</option><option value="microsoft-sentinel">Microsoft Sentinel</option><option value="microsoft-defender">Microsoft Defender</option><option value="crowdstrike">CrowdStrike</option><option value="syslog-cef">Syslog / CEF</option><option value="generic-webhook">Webhook genérico</option></select></div>
+          <div class="field"><label>Nome da fonte</label><input id="integrationName" required maxlength="120" placeholder="Ex.: Wazuh Produção"></div>
+          <div class="field"><label>Modo</label><select id="integrationMode"><option value="webhook">Webhook</option><option value="agent">Agente</option><option value="polling">Polling</option><option value="manual">Manual</option></select></div>
+          <div class="field" style="display:flex;align-items:end"><button class="btn btn-primary">Registrar fonte</button></div>
+        </form><p class="page-desc" style="margin:8px 0 0">Tokens e segredos não são solicitados nem armazenados nesta tela. O adaptador permanece pendente até configuração e validação.</p></div>
+        <div class="card" style="padding:0;overflow:hidden"><table><thead><tr><th>Fonte</th><th>Provedor</th><th>Modo</th><th>Estado</th><th>Último evento</th></tr></thead><tbody id="integrationTable"></tbody></table></div>
+      </div>
+      <div class="page" id="page-assets">
+        <h2 class="page-title">Inventário de Ativos</h2><p class="page-desc">Contextualização de alertas por criticidade, ambiente e exposição.</p>
+        <div class="card" style="margin-bottom:16px"><h3>Cadastrar ativo</h3><form id="assetForm" class="grid grid-2">
+          <div class="field"><label>Identificador</label><input id="assetKey" required maxlength="160" placeholder="host-001 / cloud/resource"></div><div class="field"><label>Nome</label><input id="assetName" required maxlength="180"></div>
+          <div class="field"><label>Tipo</label><select id="assetType"><option value="endpoint">Endpoint</option><option value="server">Servidor</option><option value="cloud_resource">Recurso cloud</option><option value="identity">Identidade</option><option value="application">Aplicação</option><option value="network">Rede</option><option value="ai_agent">Agente de IA</option><option value="unknown">Outro</option></select></div>
+          <div class="field"><label>Ambiente</label><select id="assetEnvironment"><option value="production">Produção</option><option value="staging">Homologação</option><option value="development">Desenvolvimento</option><option value="cloud">Cloud</option><option value="on_prem">On-premises</option></select></div>
+          <div class="field"><label>Criticidade</label><select id="assetCriticality"><option value="low">Baixa</option><option value="medium" selected>Média</option><option value="high">Alta</option><option value="critical">Crítica</option></select></div>
+          <div class="field"><label>Exposto à internet?</label><select id="assetExposed"><option value="false">Não</option><option value="true">Sim</option></select></div>
+          <div class="field" style="display:flex;align-items:end"><button class="btn btn-primary">Salvar ativo</button></div>
+        </form></div>
+        <div class="card" style="padding:0;overflow:hidden"><table><thead><tr><th>Ativo</th><th>Tipo</th><th>Ambiente</th><th>Criticidade</th><th>Exposição</th><th>Última observação</th></tr></thead><tbody id="assetTable"></tbody></table></div>
+      </div>
+      <div class="page" id="page-detections">
+        <h2 class="page-title">Detecções e Correlação</h2><p class="page-desc">Detecções calculadas sobre eventos reais. Regras começam desativadas até o mapeamento da fonte.</p>
+        <div class="card" style="padding:0;overflow:hidden;margin-bottom:16px"><table><thead><tr><th>Detecção</th><th>Severidade</th><th>Risco</th><th>Confiança</th><th>Ocorrências</th><th>Status</th></tr></thead><tbody id="detectionTable"></tbody></table></div>
+        <div class="card"><h3>Regras de detecção</h3><div id="ruleList"></div></div>
+      </div>
+      <div class="page" id="page-playbooks"><h2 class="page-title">Playbooks e Resposta Controlada</h2><p class="page-desc">Roteiros de investigação sujeitos à aprovação. Aprovação não executa comandos externos.</p><div id="playbookList" class="grid grid-2"></div></div>
+      <div class="page" id="page-qa">
+        <h2 class="page-title">QA e Homologação</h2><p class="page-desc">Testes de sessão, funções, isolamento de workspace e estruturas SWIRI.</p>
+        <div class="card" style="margin-bottom:16px"><button class="btn btn-primary" id="runQaBtn">Executar QA de prontidão</button> <span id="qaSummary" style="color:var(--text-dim)">Nenhuma execução nesta sessão.</span></div>
+        <div class="card" style="padding:0;overflow:hidden;margin-bottom:16px"><table><thead><tr><th>Verificação</th><th>Resultado</th><th>Detalhe</th></tr></thead><tbody id="qaTable"></tbody></table></div>
+        <div class="card" style="padding:0;overflow:hidden"><table><thead><tr><th>Suite</th><th>Estado</th><th>Aprovados</th><th>Falhas</th><th>Data</th></tr></thead><tbody id="qaHistory"></tbody></table></div>
+      </div>
     </div>
   </div>
 </div>
+
+<!-- ============ AUTENTICAÇÃO ============ -->
+<div class="modal-bg" id="authBg"><div class="modal" style="max-width:440px">
+  <h3>Acesso seguro ao SWIRI</h3><p>Entre com sua conta. Os dados são isolados por workspace e protegidos por sessão autenticada.</p>
+  <form id="authForm"><div class="field"><label>E-mail</label><input id="authEmail" type="email" autocomplete="username" required></div><div class="field"><label>Senha</label><input id="authPassword" type="password" autocomplete="current-password" required minlength="8></div>
+  <div class="action-actions"><button class="btn btn-primary" type="submit">Entrar</button><button class="btn btn-ghost" type="button" id="registerBtn">Criar conta</button></div></form>
+  <div class="modal-actions"><button class="btn btn-ghost" id="googleLoginBtn" type="button">Entrar com Google</button><button class="btn btn-ghost" id="authClose" type="button">Fechar</button></div><p id="authMessage" style="margin-top:10px"></p>
+</div></div>
 
 <!-- ============ MODAL ============ -->
 <div class="modal-bg" id="modalBg">
@@ -418,430 +469,82 @@
 <!-- ============ TOASTS ============ -->
 <div class="toast-wrap" id="toastWrap"></div>
 
-<script>
-/* =========================================================
-   SWIRI — Security Web Intelligent Response Interface
-   Copyright © 2026 Nailson Lima. Todos os direitos reservados.
-   Contato: onsite.limavirtual@gmail.com
-   ========================================================= */
-
-/* ---------- UTILIDADES ---------- */
-const $ = s => document.querySelector(s);
-const el = (tag, cls, html) => { const e = document.createElement(tag); if(cls) e.className = cls; if(html!==undefined) e.innerHTML = html; return e; };
-const now = () => new Date().toLocaleTimeString('pt-BR');
-const rnd = (min,max) => Math.random()*(max-min)+min;
-const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
-
-function toast(msg, type='info'){
-  const t = el('div','toast '+type, msg);
-  $('#toastWrap').appendChild(t);
-  setTimeout(()=>{ t.style.opacity='0'; t.style.transform='translateX(120%)'; t.style.transition='all .3s'; setTimeout(()=>t.remove(),300); }, 3600);
-}
-
-/* ---------- RELÓGIO ---------- */
-setInterval(()=>{ $('#clock').textContent = now(); }, 1000);
-
-/* ---------- NAVEGAÇÃO ---------- */
-document.querySelectorAll('.nav-item').forEach(n=>{
-  n.addEventListener('click',()=>{
-    document.querySelectorAll('.nav-item').forEach(x=>x.classList.remove('active'));
-    document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
-    n.classList.add('active');
-    $('#page-'+n.dataset.page).classList.add('active');
-  });
-});
-
-/* =========================================================
-   MOTOR 1 — CORRELAÇÃO DE EVENTOS
-   ========================================================= */
-const CorrelationEngine = {
-  id:'correlation', name:'Correlação de Eventos', icon:'◈', color:'#00D4FF',
-  desc:'Agrupa alertas por similaridade, vizinhança temporal e cadeia de ataque.',
-  status:'idle', processed:0, load:0,
-  run(log){
-    this.status='running'; this.load=Math.round(rnd(40,95));
-    log('t-info','[Correlação] Ingestão de 1.284 eventos de 7 fontes (Wazuh, Sentinel, EDR, Firewall).');
-    log('t-dim','[Correlação] Aplicando clustering por janela temporal (60s) e grafo de dependência.');
-    const groups = Math.round(rnd(3,9));
-    log('t-ok',`[Correlação] ${groups} grupos de incidentes correlacionados. Redução de ruído: ${Math.round(rnd(60,92))}%.`);
-    this.processed += 1284; this.load=0; this.status='done';
-    return {groups};
-  }
+<script type="module">
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.95.0";
+const URL="https://xacuawtdrdqjoyxmkykg.supabase.co";
+const KEY="sb_publishable_G_jbQLjCpqVYxSGT4LC7bw_9YBmjZWI";
+const sb=createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const dt=v=>v?new Date(v).toLocaleString("pt-BR"):"—";
+const sev=v=>({critical:"Crítica",high:"Alta",medium:"Média",low:"Baixa"}[v]||v||"—");
+let session=null,user=null,workspace=null,workspaces=[],dash={incidents:[],actions:[],telemetry:[],totals:{}};
+let assets=[],integrations=[],detections=[],rules=[],playbooks=[],runs=[],audit=[],qa=[];
+function notice(msg,type="info"){const n=document.createElement("div");n.className="toast "+type;n.textContent=msg;$("#toastWrap").appendChild(n);setTimeout(()=>n.remove(),4000);}
+function status(msg,ok=false){$("#connectionStatus").textContent=(ok?"● ":"◌ ")+msg;$("#connectionStatus").style.color=ok?"var(--success)":"var(--alert)";}
+function log(msg,type="t-info"){const n=document.createElement("span");n.className="ln "+type;n.textContent="["+new Date().toLocaleTimeString("pt-BR")+"] "+msg;$("#console").appendChild(n);$("#console").scrollTop=$("#console").scrollHeight;}
+function page(p){document.querySelectorAll(".nav-item").forEach(n=>n.classList.toggle("active",n.dataset.page===p));document.querySelectorAll(".page").forEach(n=>n.classList.toggle("active",n.id==="page-"+p));$(".content").scrollTop=0;}
+document.querySelectorAll(".nav-item").forEach(n=>n.addEventListener("click",()=>page(n.dataset.page)));
+setInterval(()=>$("#clock").textContent=new Date().toLocaleTimeString("pt-BR"),1000);
+function authOpen(){$("#authBg").classList.add("show");}function authClose(){$("#authBg").classList.remove("show");}
+$("#loginOpen").onclick=authOpen;$("#authClose").onclick=authClose;$("#authBg").addEventListener("click",e=>{if(e.target.id==="authBg")authClose();});
+async function getSession(){const r=await sb.auth.getSession();if(r.error)throw r.error;session=r.data.session;user=session?.user||null;return session;}
+async function api(path,method="GET",body){const s=await getSession();if(!s)throw Error("Faça login.");const r=await fetch(URL+"/functions/v1/swiri-api/"+path,{method,headers:{apikey:KEY,Authorization:"Bearer "+s.access_token,"Content-Type":"application/json"},body:body===undefined?undefined:JSON.stringify(body)});const j=await r.json().catch(()=>({error:"Resposta inválida"}));if(!r.ok||j.ok===false)throw Error(j.error||"HTTP "+r.status);return j;}
+async function ops(path,body){const s=await getSession();const r=await fetch(URL+"/functions/v1/swiri-ops"+path,{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+s.access_token,"Content-Type":"application/json"},body:JSON.stringify(body)});const j=await r.json().catch(()=>({error:"Resposta inválida"}));if(!r.ok||j.ok===false)throw Error(j.error||"HTTP "+r.status);return j;}
+async function query(table,cols="*"){const r=await sb.from(table).select(cols).eq("workspace_id",workspace.id).order("created_at",{ascending:false}).limit(100);if(r.error)throw r.error;return r.data||[];}
+$("#authForm").addEventListener("submit",async e=>{e.preventDefault();$("#authMessage").textContent="Autenticando…";const r=await sb.auth.signInWithPassword({email:$("#authEmail").value.trim(),password:$("#authPassword").value});if(r.error){$("#authMessage").textContent=r.error.message;return;}session=r.data.session;user=r.data.user;authClose();await boot();});
+$("#registerBtn").onclick=async()=>{const r=await sb.auth.signUp({email:$("#authEmail").value.trim(),password:$("#authPassword").value});if(r.error){$("#authMessage").textContent=r.error.message;return;}if(r.data.session){session=r.data.session;user=r.data.user;authClose();await boot();}else $("#authMessage").textContent="Conta criada. Confirme o e-mail antes de entrar.";};
+$("#googleLoginBtn").onclick=async()=>{const r=await sb.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.href}});if(r.error)$("#authMessage").textContent=r.error.message;};
+$("#logoutBtn").onclick=async()=>{await sb.auth.signOut();session=null;user=null;workspace=null;$("#loginOpen").hidden=false;$("#logoutBtn").hidden=true;$("#workspaceSelect").disabled=true;$("#userLabel").textContent="Não autenticado";status("Sessão encerrada");page("dashboard");notice("Sessão encerrada.");};
+$("#workspaceSelect").onchange=async()=>{workspace=workspaces.find(w=>w.id===$("#workspaceSelect").value);await load();};
+async function boot(){try{await getSession();if(!user){authOpen();return;}$("#userLabel").textContent=user.email||"Usuário autenticado";$("#loginOpen").hidden=true;$("#logoutBtn").hidden=false;status("Sessão autenticada",true);
+ const w=await sb.from("swiri_workspaces").select("id,name").order("created_at");if(w.error)throw w.error;workspaces=w.data||[];
+ if(!workspaces.length){const created=await api("workspace","POST",{name:"SWIRI — Workspace principal"});workspaces=[created.workspace];}
+ workspace=workspaces.find(x=>x.id===workspace?.id)||workspaces[0];$("#workspaceSelect").innerHTML=workspaces.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");$("#workspaceSelect").value=workspace.id;$("#workspaceSelect").disabled=false;await load();authClose();
+ }catch(e){status("Falha de conexão");notice(e.message,"danger");log(e.message,"t-crit");}}
+async function load(){if(!workspace)return;status("Sincronizando…");const jobs=await Promise.allSettled([
+ api("dashboard?workspace_id="+encodeURIComponent(workspace.id)),query("swiri_assets"),query("swiri_integrations"),query("swiri_detections"),query("swiri_detection_rules"),query("swiri_playbooks"),query("swiri_playbook_runs"),query("swiri_qa_runs"),
+ sb.from("swiri_audit_events").select("*").eq("workspace_id",workspace.id).order("created_at",{ascending:false}).limit(100)
+]);
+const take=(i)=>jobs[i].status==="fulfilled"?jobs[i].value:null;
+if(take(0))dash=take(0);else log("Dashboard: "+jobs[0].reason.message,"t-crit");
+assets=take(1)||[];integrations=take(2)||[];detections=take(3)||[];rules=take(4)||[];playbooks=take(5)||[];runs=take(6)||[];qa=take(7)||[];
+const ar=take(8);audit=ar&&!ar.error?(ar.data||[]):[];
+render();status("Backend conectado",true);log("Sincronizados "+dash.incidents.length+" incidentes, "+dash.telemetry.length+" eventos e "+detections.length+" detecções.","t-ok");}
+function render(){renderDash();renderIncidents();renderApprovals();renderEngines();renderAudit();renderIntegrations();renderAssets();renderDetections();renderRules();renderPlaybooks();renderQa();}
+function renderDash(){const inc=dash.incidents||[],act=dash.actions||[];$("#mActive").textContent=dash.totals?.active_incidents??inc.filter(x=>!["resolved","closed"].includes(x.status)).length;$("#mPending").textContent=act.filter(x=>x.status==="proposed").length+runs.filter(x=>x.status==="proposed").length;$("#mAuto").textContent="0";const c=detections.map(x=>Number(x.confidence));$("#mConf").textContent=c.length?(c.reduce((a,b)=>a+b,0)/c.length).toFixed(2):"—";const counts={critical:0,high:0,medium:0,low:0};inc.filter(x=>!["resolved","closed"].includes(x.status)).forEach(x=>counts[x.severity]++);const total=Math.max(1,Object.values(counts).reduce((a,b)=>a+b,0));$("#severityDistribution").innerHTML=Object.entries(counts).map(([k,v])=>'<div><div class="engine-stat"><span>'+sev(k)+'</span><span>'+v+'</span></div><div class="progress"><div style="width:'+(v/total*100)+'%;background:'+(k==="critical"?"var(--critical)":k==="high"?"var(--alert)":k==="medium"?"#d4a72c":"var(--success)")+'"></div></div></div>').join("");}
+function renderIncidents(){const tb=$("#incidentTable");tb.innerHTML="";const rows=dash.incidents||[];if(!rows.length){tb.innerHTML='<tr><td colspan="6">Nenhum incidente registrado.</td></tr>';$("#navIncBadge").textContent="0";return;}rows.forEach(i=>{const tr=document.createElement("tr");tr.innerHTML='<td class="mono">'+esc(i.id.slice(0,8))+'</td><td>'+esc(i.title)+'<div class="engine-desc">'+esc(i.description||"")+'</div></td><td><span class="badge '+esc(i.severity)+'">'+sev(i.severity)+'</span></td><td>'+(i.confidence==null?"—":Number(i.confidence).toFixed(2))+'</td><td>'+esc(i.status)+'</td><td><button class="btn btn-ghost btn-sm" data-inc="'+esc(i.id)+'">Analisar</button></td>';tb.appendChild(tr);});$("#navIncBadge").textContent=String(rows.filter(i=>!["resolved","closed"].includes(i.status)).length);tb.querySelectorAll("[data-inc]").forEach(b=>b.onclick=()=>openIncident(b.dataset.inc));}
+function renderApprovals(){const box=$("#approvalList");box.innerHTML="";const acts=(dash.actions||[]).filter(x=>x.status==="proposed"),pending=runs.filter(x=>x.status==="proposed");$("#navAppBadge").textContent=String(acts.length+pending.length);if(!acts.length&&!pending.length){box.innerHTML='<div class="card">Nenhuma aprovação pendente.</div>';return;}acts.forEach(a=>{const c=document.createElement("div");c.className="action-card";c.innerHTML='<b>'+esc(a.title)+'</b><p class="page-desc">'+esc(a.rationale||"")+'</p><button class="btn btn-success btn-sm" data-a="'+esc(a.id)+'" data-d="approve">Aprovar</button> <button class="btn btn-danger btn-sm" data-a="'+esc(a.id)+'" data-d="reject">Rejeitar</button>';box.appendChild(c);});pending.forEach(r=>{const p=playbooks.find(x=>x.id===r.playbook_id);const c=document.createElement("div");c.className="action-card";c.innerHTML='<b>Playbook: '+esc(p?.name||r.playbook_id)+'</b><p class="page-desc">Execução proposta em modo manual.</p><button class="btn btn-success btn-sm" data-r="'+esc(r.id)+'" data-d="approve">Aprovar roteiro</button> <button class="btn btn-danger btn-sm" data-r="'+esc(r.id)+'" data-d="reject">Rejeitar</button>';box.appendChild(c);});box.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>decideAction(b.dataset.a,b.dataset.d));box.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>decideRun(b.dataset.r,b.dataset.d));}
+function renderEngines(){const data=[["Correlação de eventos","Análise de telemetria real.",dash.telemetry.length],["Regras heurísticas","Regras ativas e versionadas.",rules.filter(x=>x.enabled).length],["Indicadores comportamentais","Depende de fontes de identidade e baseline.",0],["Scoring de risco","Score da regra, criticidade e exposição.",detections.length],["Playbooks governados","Roteiros com aprovação humana.",playbooks.length],["Contexto de impacto","Inventário e exposição de ativos.",assets.length]];$("#engineGrid").innerHTML=data.map((x,i)=>'<div class="engine"><div class="engine-name">'+x[0]+'</div><div class="engine-desc">'+x[1]+'</div><div class="engine-stat"><span>Registros associados</span><b>'+x[2]+'</b></div></div>').join("");}
+function renderAudit(){const tb=$("#auditTable");tb.innerHTML="";if(!audit.length){tb.innerHTML='<tr><td colspan="5">Nenhum evento de auditoria.</td></tr>';return;}audit.forEach((a,i)=>{const tr=document.createElement("tr");tr.innerHTML='<td>'+(audit.length-i)+'</td><td>'+dt(a.created_at)+'</td><td>'+esc(a.event_type)+'</td><td>'+esc(a.actor_type)+'</td><td class="mono" title="'+esc(a.event_hash)+'">'+esc((a.event_hash||"").slice(0,18))+'…</td>';tb.appendChild(tr);});}
+function renderIntegrations(){const tb=$("#integrationTable");tb.innerHTML=integrations.length?"":'<tr><td colspan="5">Nenhuma fonte cadastrada.</td></tr>';integrations.forEach(x=>{const tr=document.createElement("tr");tr.innerHTML='<td>'+esc(x.display_name)+'</td><td>'+esc(x.provider)+'</td><td>'+esc(x.ingest_mode)+'</td><td><span class="badge medium">'+esc(x.status)+'</span></td><td>'+dt(x.last_seen_at)+'</td>';tb.appendChild(tr);});}
+function renderAssets(){const tb=$("#assetTable");tb.innerHTML=assets.length?"":'<tr><td colspan="6">Nenhum ativo cadastrado.</td></tr>';assets.forEach(x=>{const tr=document.createElement("tr");tr.innerHTML='<td>'+esc(x.name)+'<div class="engine-desc">'+esc(x.asset_key)+'</div></td><td>'+esc(x.asset_type)+'</td><td>'+esc(x.environment)+'</td><td>'+sev(x.criticality)+'</td><td>'+(x.internet_exposed?"Sim":"Não")+'</td><td>'+dt(x.last_seen_at)+'</td>';tb.appendChild(tr);});}
+function renderDetections(){const tb=$("#detectionTable");tb.innerHTML=detections.length?"":'<tr><td colspan="6">Nenhuma detecção produzida. Ingira eventos e execute a análise.</td></tr>';detections.forEach(x=>{const tr=document.createElement("tr");tr.innerHTML='<td>'+esc(x.title)+'</td><td>'+sev(x.severity)+'</td><td>'+x.risk_score+'/100</td><td>'+Number(x.confidence).toFixed(2)+'</td><td>'+x.occurrence_count+'</td><td>'+esc(x.status)+'</td>';tb.appendChild(tr);});}
+function renderRules(){const box=$("#ruleList");box.innerHTML="";rules.forEach(r=>{const c=document.createElement("div");c.className="action-card";c.innerHTML='<b>'+esc(r.name)+'</b><div class="engine-desc">'+esc(r.description)+' · '+esc(r.event_type)+'</div><div class="engine-stat"><span>Score '+r.base_score+'/100 · v'+r.version+'</span><span>'+(r.enabled?"Ativa":"Desativada")+'</span></div><button class="btn btn-ghost btn-sm" data-rule="'+esc(r.id)+'" data-on="'+(!r.enabled)+'">'+(r.enabled?"Desativar":"Ativar")+'</button>';box.appendChild(c);});box.querySelectorAll("[data-rule]").forEach(b=>b.onclick=async()=>{const r=await sb.from("swiri_detection_rules").update({enabled:b.dataset.on==="true"}).eq("id",b.dataset.rule).eq("workspace_id",workspace.id);if(r.error)notice(r.error.message,"danger");else{notice("Regra atualizada.");await load();}});}
+function renderPlaybooks(){const box=$("#playbookList");box.innerHTML="";playbooks.forEach(p=>{const c=document.createElement("div");c.className="card";const steps=Array.isArray(p.definition)?p.definition:[];c.innerHTML='<h3>'+esc(p.category)+' · '+sev(p.risk_level)+'</h3><b>'+esc(p.name)+'</b><p class="page-desc">'+esc(p.description)+'</p><ol style="padding-left:20px">'+steps.map(s=>'<li>'+esc(s.action)+'</li>').join("")+'</ol><button class="btn btn-primary btn-sm" data-pb="'+esc(p.id)+'" '+(!p.enabled?"disabled":"")+'>Propor execução manual</button>';box.appendChild(c);});box.querySelectorAll("[data-pb]").forEach(b=>b.onclick=async()=>{try{const r=await ops("/playbook-runs",{workspace_id:workspace.id,playbook_id:b.dataset.pb});notice(r.note||"Proposta registrada.");await load();}catch(e){notice(e.message,"danger");}});}
+function renderQa(){const tb=$("#qaHistory");tb.innerHTML=qa.length?"":'<tr><td colspan="5">Nenhum QA registrado.</td></tr>';qa.forEach(x=>{const tr=document.createElement("tr");tr.innerHTML='<td>'+esc(x.suite)+'</td><td>'+esc(x.status)+'</td><td>'+x.checks_passed+'/'+x.checks_total+'</td><td>'+x.checks_failed+'</td><td>'+dt(x.started_at)+'</td>';tb.appendChild(tr);});}
+function openIncident(id){const x=dash.incidents.find(i=>i.id===id);if(!x)return;$("#modalBox").innerHTML='<h3>'+esc(x.title)+'</h3><p>'+esc(x.description||"")+'</p><div class="field"><label>Nova ação proposta</label><input id="newActionTitle" maxlength="240"></div><div class="field"><label>Justificativa</label><textarea id="newActionWhy" rows="3"></textarea></div><div class="field"><label>Risco</label><select id="newActionRisk"><option>low</option><option selected>medium</option><option>high</option><option>critical</option></select></div><div class="modal-actions"><button class="btn btn-primary" id="saveAction">Registrar proposta</button><button class="btn btn-ghost" id="closeModal">Fechar</button></div>';$("#modalBg").classList.add("show");$("#closeModal").onclick=()=>$("#modalBg").classList.remove("show");$("#saveAction").onclick=async()=>{try{const r=await api("actions","POST",{workspace_id:workspace.id,incident_id:id,title:$("#newActionTitle").value,rationale:$("#newActionWhy").value,risk:$("#newActionRisk").value,confidence:Number(x.confidence||0.5),reversible:true,action_type:"manual_review"});notice(r.note||"Ação proposta.");$("#modalBg").classList.remove("show");await load();}catch(e){notice(e.message,"danger");}};}
+$("#modalBg").addEventListener("click",e=>{if(e.target.id==="modalBg")$("#modalBg").classList.remove("show");});
+async function decideAction(id,decision){try{await api("actions/"+id+"/decision","POST",{workspace_id:workspace.id,decision,note:"Decisão registrada no console."});notice("Decisão registrada; nenhuma ação externa foi executada.");await load();}catch(e){notice(e.message,"danger");}}
+async function decideRun(id,decision){try{await ops("/playbook-runs/"+id+"/decision",{workspace_id:workspace.id,decision,note:"Decisão registrada no console."});notice("Decisão registrada; execução permanece manual.");await load();}catch(e){notice(e.message,"danger");}}
+$("#integrationForm").onsubmit=async e=>{e.preventDefault();try{const r=await sb.from("swiri_integrations").insert({workspace_id:workspace.id,provider:$("#integrationProvider").value,display_name:$("#integrationName").value.trim(),ingest_mode:$("#integrationMode").value,status:"pending",created_by:user.id,config:{adapter_state:"not_configured"}});if(r.error)throw r.error;e.target.reset();notice("Fonte cadastrada como pendente; adaptador não conectado.");await load();}catch(x){notice(x.message,"danger");}};
+$("#assetForm").onsubmit=async e=>{e.preventDefault();try{const r=await sb.from("swiri_assets").upsert({workspace_id:workspace.id,asset_key:$("#assetKey").value.trim(),name:$("#assetName").value.trim(),asset_type:$("#assetType").value,environment:$("#assetEnvironment").value,criticality:$("#assetCriticality").value,internet_exposed:$("#assetExposed").value==="true",created_by:user.id},{onConflict:"workspace_id,asset_key"});if(r.error)throw r.error;e.target.reset();notice("Ativo registrado.");await load();}catch(x){notice(x.message,"danger");}};
+async function runAllEngines(){try{const r=await sb.from("swiri_telemetry_events").select("id").eq("workspace_id",workspace.id).order("observed_at",{ascending:false}).limit(25);if(r.error)throw r.error;if(!r.data.length){notice("Sem telemetria. Configure um conector e ingira eventos reais.","warn");return;}let n=0,m=0;for(const ev of r.data){const s=await getSession();const a=await fetch(URL+"/functions/v1/swiri-analyze",{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+s.access_token,"Content-Type":"application/json"},body:JSON.stringify({workspace_id:workspace.id,event_id:ev.id})});const j=await a.json();if(!a.ok||j.ok===false)throw Error(j.error||"Falha na análise");n++;m+=j.matches_created||0;}log("Análise real: "+n+" eventos; "+m+" novas detecções.","t-ok");notice("Análise concluída: "+m+" detecções.");await load();}catch(e){notice(e.message,"danger");log(e.message,"t-crit");}}
+function resetEngines(){log("Sem estado simulado para reiniciar; os indicadores são calculados a partir dos dados persistidos.","t-info");renderEngines();}
+window.runAllEngines=runAllEngines;window.resetEngines=resetEngines;
+$("#runQaBtn").onclick=async()=>{
+ const b=$("#runQaBtn");b.disabled=true;const checks=[];const add=(n,ok,d)=>checks.push({name:n,ok,detail:d});
+ try{const s=await getSession();add("Sessão autenticada",!!s, s?"JWT válido":"Sessão ausente");
+ for(const [name,path] of [["API SWIRI","swiri-api/health"],["Operações SWIRI","swiri-ops/health"]]){try{const r=await fetch(URL+"/functions/v1/"+path,{headers:{apikey:KEY,Authorization:"Bearer "+s.access_token}});const j=await r.json();add(name,r.ok&&j.ok===true,r.ok?"Endpoint operacional":"HTTP "+r.status);}catch(e){add(name,false,e.message);}}
+ for(const t of ["swiri_assets","swiri_integrations","swiri_detection_rules","swiri_detections","swiri_playbooks","swiri_playbook_runs","swiri_qa_runs"]){try{const r=await sb.from(t).select("id",{head:true,count:"exact"}).eq("workspace_id",workspace.id);add(t,!r.error,r.error?r.error.message:"Consulta RLS autorizada");}catch(e){add(t,false,e.message);}}
+ }catch(e){add("Pré-requisitos",false,e.message);}
+ const passed=checks.filter(x=>x.ok).length,failed=checks.length-passed;$("#qaTable").innerHTML=checks.map(x=>'<tr><td>'+esc(x.name)+'</td><td><span class="badge '+(x.ok?"low":"high")+'">'+(x.ok?"PASSOU":"FALHOU")+'</span></td><td>'+esc(x.detail)+'</td></tr>').join("");$("#qaSummary").textContent=passed+"/"+checks.length+" aprovados · "+failed+" falhas";
+ try{const r=await sb.from("swiri_qa_runs").insert({workspace_id:workspace.id,suite:"SWIRI 2.0 — readiness baseline",status:failed?"failed":"passed",initiated_by:user.id,checks_total:checks.length,checks_passed:passed,checks_failed:failed,findings:checks,environment:{frontend:"GitHub Pages",backend:"Supabase Edge Functions",execution_mode:"manual_only"},completed_at:new Date().toISOString()});if(r.error)log("QA não persistido: "+r.error.message,"t-warn");else await load();}catch(e){log("QA não persistido: "+e.message,"t-warn");}
+ b.disabled=false;
 };
-
-/* =========================================================
-   MOTOR 2 — ANÁLISE HEURÍSTICA E CAUSA RAIZ
-   ========================================================= */
-const HeuristicEngine = {
-  id:'heuristic', name:'Análise Heurística', icon:'◬', color:'#FFB020',
-  desc:'Aplica regras de inferência e árvores de decisão para hipótese de causa raiz.',
-  status:'idle', processed:0, load:0,
-  run(log){
-    this.status='running'; this.load=Math.round(rnd(45,90));
-    log('t-warn','[Heurística] Avaliando 42 regras de inferência sobre os grupos correlacionados.');
-    const hyp = ['Movimento lateral via credencial comprometida','Exfiltração por canal cifrado','Abuso de identidade de agente de IA','Escalonamento de privilégio em endpoint'][Math.floor(rnd(0,4))];
-    log('t-info',`[Heurística] Hipótese dominante: ${hyp}`);
-    log('t-dim',`[Heurística] Confiança da hipótese: ${rnd(0.72,0.94).toFixed(2)}`);
-    this.processed += 42; this.load=0; this.status='done';
-    return {hyp};
-  }
-};
-
-/* =========================================================
-   MOTOR 3 — DETECÇÃO DE ANOMALIAS (UEBA)
-   ========================================================= */
-const AnomalyEngine = {
-  id:'anomaly', name:'Detecção de Anomalias (UEBA)', icon:'◎', color:'#E5484D',
-  desc:'Modelo comportamental para identificar desvios de baseline em usuários e agentes.',
-  status:'idle', processed:0, load:0,
-  run(log){
-    this.status='running'; this.load=Math.round(rnd(50,98));
-    log('t-crit','[Anomalias] Comparando comportamento atual com baseline de 30 dias.');
-    const score = rnd(0.71,0.99);
-    log('t-warn',`[Anomalias] Desvio detectado em identidade de agente de IA. Score: ${score.toFixed(2)}`);
-    log('t-dim','[Anomalias] Fatores: horário atípico, volume de chamadas de ferramenta 4.2σ acima da média.');
-    this.processed += 318; this.load=0; this.status='done';
-    return {score};
-  }
-};
-
-/* =========================================================
-   MOTOR 4 — SCORING DE RISCO E CONFIANÇA
-   ========================================================= */
-const ScoringEngine = {
-  id:'scoring', name:'Scoring de Risco e Confiança', icon:'◉', color:'#30A46C',
-  desc:'Calcula risk_level e confidence por ação proposta, alimentando o ConfidenceGate.',
-  status:'idle', processed:0, load:0,
-  run(log){
-    this.status='running'; this.load=Math.round(rnd(55,95));
-    log('t-info','[Scoring] Calculando matriz risco × reversibilidade × confiança.');
-    const matrix = [
-      {action:'Revogar credencial de agente de IA', risk:'low', reversible:true, confidence:0.91},
-      {action:'Isolar host comprometido', risk:'medium', reversible:true, confidence:0.83},
-      {action:'Bloquear IP malicioso', risk:'low', reversible:true, confidence:0.94},
-      {action:'Desligar serviço de produção', risk:'critical', reversible:false, confidence:0.76}
-    ];
-    matrix.forEach(m=>log('t-dim',`[Scoring] ${m.action} → risco=${m.risk}, reversível=${m.reversible}, conf=${m.confidence}`));
-    this.processed += matrix.length; this.load=0; this.status='done';
-    return {matrix};
-  }
-};
-
-/* =========================================================
-   MOTOR 5 — GERAÇÃO DE PLAYBOOKS
-   ========================================================= */
-const PlaybookEngine = {
-  id:'playbook', name:'Geração de Playbooks', icon:'⚙', color:'#7ee7ff',
-  desc:'Sintetiza planos de ação executáveis a partir da hipótese e do scoring.',
-  status:'idle', processed:0, load:0,
-  run(log){
-    this.status='running'; this.load=Math.round(rnd(40,88));
-    log('t-info','[Playbook] Sintetizando playbook com base na hipótese + matriz de risco.');
-    log('t-ok','[Playbook] 4 ações propostas. 2 elegíveis para auto-execução, 2 requerem aprovação humana.');
-    this.processed += 4; this.load=0; this.status='done';
-    return {actions:4};
-  }
-};
-
-/* =========================================================
-   MOTOR 6 — SIMULAÇÃO DE IMPACTO (DIGITAL TWIN)
-   ========================================================= */
-const ImpactEngine = {
-  id:'impact', name:'Simulação de Impacto (Digital Twin)', icon:'⧉', color:'#c084fc',
-  desc:'Estima o raio de explosão de cada ação antes da execução.',
-  status:'idle', processed:0, load:0,
-  run(log){
-    this.status='running'; this.load=Math.round(rnd(60,97));
-    log('t-info','[Impacto] Executando simulação em gêmeo digital da infraestrutura.');
-    log('t-warn','[Impacto] Ação "Desligar serviço de produção" → indisponibilidade estimada: 12 min, 3 serviços afetados.');
-    log('t-ok','[Impacto] Ação "Revogar credencial de agente" → impacto: 0 serviços afetados, reversível.');
-    this.processed += 6; this.load=0; this.status='done';
-    return {simulated:true};
-  }
-};
-
-const ENGINES = [CorrelationEngine, HeuristicEngine, AnomalyEngine, ScoringEngine, PlaybookEngine, ImpactEngine];
-
-/* ---------- RENDER MOTORES ---------- */
-function renderEngines(){
-  const grid = $('#engineGrid');
-  grid.innerHTML = '';
-  ENGINES.forEach(e=>{
-    const c = el('div','engine');
-    c.innerHTML = `
-      <div class="engine-head">
-        <div class="engine-icon" style="background:${e.color}22;color:${e.color}">${e.icon}</div>
-        <div style="flex:1;min-width:0">
-          <div class="engine-name">${e.name}</div>
-          <div class="engine-desc">${e.desc}</div>
-        </div>
-        <span class="engine-status" id="st-${e.id}" style="color:var(--text-dim)">● idle</span>
-      </div>
-      <div class="progress"><div id="pr-${e.id}" style="width:0%"></div></div>
-      <div class="engine-stat"><span id="proc-${e.id}">Processados: ${e.processed}</span><span id="load-${e.id}">0%</span></div>
-    `;
-    grid.appendChild(c);
-  });
-}
-
-/* ---------- EXECUTAR CICLO COMPLETO ---------- */
-async function runAllEngines(){
-  const log = (cls,msg)=>appendConsole(cls,msg);
-  log('t-info','═══ Iniciando ciclo completo de inteligência SWIRI ═══');
-  for(const e of ENGINES){
-    e.status='running';
-    $('#st-'+e.id).textContent='● running';
-    $('#st-'+e.id).style.color=e.color;
-    // animação de carga
-    for(let i=0;i<=100;i+=10){
-      $('#pr-'+e.id).style.width=i+'%';
-      $('#load-'+e.id).textContent=i+'%';
-      await new Promise(r=>setTimeout(r,45));
-    }
-    e.run(log);
-    $('#st-'+e.id).textContent='● done';
-    $('#st-'+e.id).style.color='var(--success)';
-    $('#proc-'+e.id).textContent='Processados: '+e.processed;
-    await new Promise(r=>setTimeout(r,180));
-  }
-  log('t-ok','═══ Ciclo completo concluído. Portão de Confiança avaliou 4 ações. ═══');
-  toast('Ciclo de inteligência concluído com sucesso.','success');
-  updateDashboard();
-  addAudit('Ciclo de inteligência completo', 'SWIRI Core');
-}
-
-function resetEngines(){
-  ENGINES.forEach(e=>{ e.status='idle'; e.processed=0; e.load=0; });
-  renderEngines();
-  toast('Motores reiniciados.','info');
-}
-
-/* ---------- CONSOLE ---------- */
-function appendConsole(type, msg){
-  const c = $('#console');
-  const line = el('span','ln '+type, `[${now()}] ${msg}`);
-  c.appendChild(line);
-  c.scrollTop = c.scrollHeight;
-}
-
-/* =========================================================
-   DADOS DE DEMONSTRAÇÃO — INCIDENTES
-   ========================================================= */
-const INCIDENTS = [
-  {
-    id:'INC-2041',
-    title:'Movimento lateral detectado em endpoint',
-    severity:'critical',
-    confidence:0.91,
-    status:'pending',
-    summary:'Processo atípico em WORKSTATION-07 tentando acessar compartilhamentos administrativos. Correlação com credencial comprometida.',
-    actions:[
-      {title:'Revogar credencial do agente de IA', risk:'low', reversible:true, confidence:0.91, cmd:'swiri revoke --agent AGT-3321 --reason lateral_movement'},
-      {title:'Isolar WORKSTATION-07 da rede', risk:'medium', reversible:true, confidence:0.84, cmd:'swiri isolate --host WORKSTATION-07 --vlan quarantine'}
-    ]
-  },
-  {
-    id:'INC-2042',
-    title:'Exfiltração via canal cifrado',
-    severity:'high',
-    confidence:0.78,
-    status:'pending',
-    summary:'Volume anômalo de tráfego de saída para domínio recém-registrado. Baseline indica 4.2σ acima da média.',
-    actions:[
-      {title:'Bloquear domínio de destino no firewall', risk:'low', reversible:true, confidence:0.88, cmd:'swiri block --domain suspicious-cdn.example --scope egress'},
-      {title:'Capturar pacotes para forense', risk:'low', reversible:true, confidence:0.82, cmd:'swiri capture --flow 10.0.4.22:443 --duration 300s'}
-    ]
-  },
-  {
-    id:'INC-2043',
-    title:'Tentativa de prompt injection em agente de IA',
-    severity:'medium',
-    confidence:0.73,
-    status:'pending',
-    summary:'Entrada maliciosa detectada no canal de atendimento tentando forçar o agente a executar ferramentas restritas.',
-    actions:[
-      {title:'Aplicar filtro de entrada no agente', risk:'low', reversible:true, confidence:0.77, cmd:'swiri guard --agent AGT-1180 --enable injection_filter'},
-      {title:'Desligar serviço de produção temporariamente', risk:'critical', reversible:false, confidence:0.76, cmd:'swiri stop --service prod-agent-gateway'}
-    ]
-  }
-];
-
-/* ---------- RENDER INCIDENTES ---------- */
-function renderIncidents(){
-  const tb = $('#incidentTable');
-  tb.innerHTML = '';
-  INCIDENTS.forEach(i=>{
-    const tr = el('tr');
-    tr.innerHTML = `
-      <td class="mono">${i.id}</td>
-      <td>${i.title}<div style="font-size:11px;color:var(--text-dim);margin-top:3px">${i.summary}</div></td>
-      <td><span class="badge ${i.severity}">${i.severity}</span></td>
-      <td><span class="badge conf">${i.confidence.toFixed(2)}</span></td>
-      <td><span class="badge ${i.status==='pending'?'medium':'low'}">${i.status==='pending'?'aguardando':'executado'}</span></td>
-      <td><button class="btn btn-ghost btn-sm" onclick="openIncident('${i.id}')">Analisar</button></td>
-    `;
-    tb.appendChild(tr);
-  });
-  $('#navIncBadge').textContent = INCIDENTS.filter(i=>i.status==='pending').length;
-  $('#navAppBadge').textContent = INCIDENTS.reduce((a,i)=>a+i.actions.length,0);
-}
-
-/* ---------- MODAL DE INCIDENTE ---------- */
-function openIncident(id){
-  const inc = INCIDENTS.find(i=>i.id===id);
-  if(!inc) return;
-  const box = $('#modalBox');
-  box.innerHTML = `
-    <h3>${inc.title}</h3>
-    <p>${inc.summary}</p>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px">
-      <span class="badge ${inc.severity}">${inc.severity}</span>
-      <span class="badge conf">confiança ${inc.confidence.toFixed(2)}</span>
-      <span class="badge ${inc.status==='pending'?'medium':'low'}">${inc.status==='pending'?'aguardando aprovação':'executado'}</span>
-    </div>
-    <h3 style="font-size:13px;margin:14px 0 8px">Ações propostas pela IA</h3>
-  `;
-  inc.actions.forEach((a,idx)=>{
-    const gate = evaluateGate(a);
-    const actionCard = el('div','action-card risk-'+a.risk);
-    actionCard.innerHTML = `
-      <div class="action-top">
-        <div class="action-title">${a.title}</div>
-        <div class="action-badges">
-          <span class="badge ${a.risk}">${a.risk}</span>
-          <span class="badge conf">${a.confidence.toFixed(2)}</span>
-          <span class="badge ${a.reversible?'rev':'irrev'}">${a.reversible?'reversível':'irreversível'}</span>
-        </div>
-      </div>
-      <pre class="code">${a.cmd}</pre>
-      <div style="font-size:11px;color:var(--text-dim);margin-top:8px">Decisão do Portão: <b style="color:${gate.color}">${gate.label}</b> — ${gate.reason}</div>
-      <div class="action-actions">
-        ${gate.decision==='auto'
-          ? `<button class="btn btn-success btn-sm" onclick="executeAction('${inc.id}',${idx},true)">⚡ Executar automaticamente</button>`
-          : gate.decision==='human'
-            ? `<button class="btn btn-primary btn-sm" onclick="executeAction('${inc.id}',${idx},false)">✓ Aprovar e executar</button>
-               <button class="btn btn-ghost btn-sm" onclick="rejectAction('${inc.id}',${idx})">✗ Rejeitar</button>`
-            : `<button class="btn btn-danger btn-sm" disabled>⛔ Bloqueado — investigar manualmente</button>`}
-      </div>
-    `;
-    box.appendChild(actionCard);
-  });
-  const closeBtn = el('div','modal-actions',
-    `<button class="btn btn-ghost" onclick="closeModal()">Fechar</button>`);
-  box.appendChild(closeBtn);
-  $('#modalBg').classList.add('show');
-}
-
-function closeModal(){ $('#modalBg').classList.remove('show'); }
-$('#modalBg').addEventListener('click', e=>{ if(e.target.id==='modalBg') closeModal(); });
-
-/* ---------- PORTÃO DE CONFIANÇA ---------- */
-function evaluateGate(a){
-  if(!a.reversible)
-    return {decision:'human', label:'APROVAÇÃO OBRIGATÓRIA', color:'var(--alert)', reason:'Ação irreversível exige aprovação humana explícita.'};
-  if(a.confidence < 0.70)
-    return {decision:'blocked', label:'BLOQUEADO', color:'var(--critical)', reason:'Confiança abaixo do limiar mínimo (0.70).'};
-  if(a.risk==='high'||a.risk==='critical')
-    return {decision:'human', label:'APROVAÇÃO OBRIGATÓRIA', color:'var(--alert)', reason:'Risco elevado exige revisão humana.'};
-  if(a.risk==='low' && a.confidence>=0.85)
-    return {decision:'auto', label:'AUTO-EXECUTÁVEL', color:'var(--success)', reason:'Baixo risco + reversível + alta confiança.'};
-  return {decision:'human', label:'APROVAÇÃO OBRIGATÓRIA', color:'var(--alert)', reason:'Padrão conservador: requer revisão.'};
-}
-
-/* ---------- EXECUTAR / REJEITAR ---------- */
-function executeAction(incId, idx, auto){
-  const inc = INCIDENTS.find(i=>i.id===incId);
-  const a = inc.actions[idx];
-  a.executed = true;
-  toast(`Ação executada: ${a.title}${auto?' (auto)':' (aprovada)'}`,'success');
-  addAudit(`Execução: ${a.title}`, auto?'Motor IA':'Operador humano');
-  closeModal();
-  updateDashboard();
-}
-function rejectAction(incId, idx){
-  const inc = INCIDENTS.find(i=>i.id===incId);
-  const a = inc.actions[idx];
-  toast(`Ação rejeitada: ${a.title}`,'warn');
-  addAudit(`Rejeição: ${a.title}`,'Operador humano');
-  closeModal();
-}
-
-/* ---------- DASHBOARD ---------- */
-function updateDashboard(){
-  const active = INCIDENTS.filter(i=>i.status==='pending').length;
-  const pending = INCIDENTS.reduce((a,i)=>a + i.actions.filter(x=>!x.executed).length,0);
-  $('#mActive').textContent = active;
-  $('#mPending').textContent = pending;
-  $('#mAuto').textContent = INCIDENTS.reduce((a,i)=>a + i.actions.filter(x=>x.executed).length,0);
-  const avg = INCIDENTS.reduce((a,i)=>a + i.confidence,0)/INCIDENTS.length;
-  $('#mConf').textContent = avg.toFixed(2);
-  renderIncidents();
-}
-
-/* =========================================================
-   AUDITORIA ENCADEADA (SHA-256 SIMULADO)
-   ========================================================= */
-let auditChain = [];
-let lastHash = 'GENESIS0000000000000000000000000000000000000000000000000000000000';
-
-function fakeSha256(str){
-  // Hash determinístico de 64 hex chars para demonstração
-  let h1 = 0x811c9dc5, h2 = 0x01000193;
-  for(let i=0;i<str.length;i++){
-    h1 ^= str.charCodeAt(i); h1 = Math.imul(h1, 16777619) >>> 0;
-    h2 ^= str.charCodeAt(i) + i; h2 = Math.imul(h2, 2246822519) >>> 0;
-  }
-  const part = n => n.toString(16).padStart(8,'0');
-  return (part(h1)+part(h2)+part(h1^h2)+part(h1+h2)+part(h2-h1)+part(h1*3)+part(h2*7)+part(h1^0xdeadbeef)).slice(0,64);
-}
-
-function addAudit(event, actor){
-  const ts = new Date().toISOString();
-  const payload = lastHash + '|' + ts + '|' + event + '|' + actor;
-  const hash = fakeSha256(payload);
-  auditChain.push({ts, event, actor, hash});
-  lastHash = hash;
-  renderAudit();
-}
-
-function renderAudit(){
-  const tb = $('#auditTable');
-  if(!tb) return;
-  tb.innerHTML = '';
-  auditChain.slice().reverse().forEach((a,i)=>{
-    const tr = el('tr');
-    tr.innerHTML = `
-      <td class="mono">${auditChain.length - i}</td>
-      <td class="mono" style="font-size:11px">${a.ts}</td>
-      <td>${a.event}</td>
-      <td><span class="badge ${a.actor==='Motor IA'?'conf':'rev'}">${a.actor}</span></td>
-      <td class="mono" style="font-size:10px;color:var(--text-dim)">${a.hash.slice(0,16)}…</td>
-    `;
-    tb.appendChild(tr);
-  });
-}
-
-/* =========================================================
-   INICIALIZAÇÃO
-   ========================================================= */
-function init(){
-  renderEngines();
-  renderIncidents();
-  updateDashboard();
-  addAudit('Sistema SWIRI inicializado','SWIRI Core');
-  setTimeout(()=>appendConsole('t-ok','[SWIRI] Sistema inicializado. Todos os motores prontos.'),300);
-  setTimeout(()=>appendConsole('t-info','[SWIRI] Monitorando 7 fontes de telemetria em tempo real.'),900);
-  setTimeout(()=>appendConsole('t-warn','[SWIRI] Alerta recebido: 3 incidentes ativos na fila de triagem.'),1600);
-}
+async function init(){try{const r=await sb.auth.getSession();session=r.data.session;user=session?.user||null;if(user)await boot();else{status("Aguardando autenticação");authOpen();}}catch(e){status("Falha de inicialização");notice(e.message,"danger");}}
+sb.auth.onAuthStateChange((event,s)=>{session=s;user=s?.user||null;if(user&&event==="SIGNED_IN")boot();});
 init();
-
-/* Expõe funções para o HTML */
-window.openIncident = openIncident;
-window.closeModal = closeModal;
-window.executeAction = executeAction;
-window.rejectAction = rejectAction;
-window.runAllEngines = runAllEngines;
-window.resetEngines = resetEngines;
 </script>
 </body>
 </html>
