@@ -1,0 +1,25 @@
+name: SWIRI Collector static QA
+
+on:
+  push:
+    branches: [portfoliolimavirtual]
+    paths:
+      - "collector/**"
+      - "index.html"
+  pull_request:
+    paths:
+      - "collector/**"
+      - "index.html"
+
+jobs:
+  python-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile collector
+        run: python -m py_compile collector/swiri_collector.py
+      - name: Check collector CLI
+        run: python collector/swiri_collector.py --version
