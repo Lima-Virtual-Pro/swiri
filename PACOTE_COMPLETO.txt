@@ -1,0 +1,2 @@
+SWIRI source package automation trigger.
+Repository snapshot branch: portfoliolimavirtual.
