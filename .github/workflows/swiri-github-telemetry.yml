@@ -1,0 +1,116 @@
+name: SWIRI GitHub Telemetry
+on:
+  push:
+    branches: [portfoliolimavirtual]
+  issues:
+    types: [opened, edited, closed, reopened]
+  pull_request:
+    types: [opened, synchronize, closed, reopened]
+  workflow_dispatch:
+    inputs:
+      test_event:
+        description: Send a harmless connectivity test event
+        required: false
+        default: "true"
+        type: boolean
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+
+concurrency:
+  group: swiri-github-telemetry-${{ github.event_name }}-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  forward:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check integration secrets
+        id: preflight
+        shell: bash
+        env:
+          SWIRI_INGEST_URL: ${{ secrets.SWIRI_INGEST_URL }}
+          SWIRI_INGEST_TOKEN: ${{ secrets.SWIRI_INGEST_TOKEN }}
+        run: |
+          if [[ -z "$SWIRI_INGEST_URL" || -z "$SWIRI_INGEST_TOKEN" ]]; then
+            echo "::warning::Configure SWIRI_INGEST_URL and SWIRI_INGEST_TOKEN in Settings > Secrets and variables > Actions."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [[ "$SWIRI_INGEST_URL" != https://*/functions/v1/swiri-ingest/event ]]; then
+            echo "::error::SWIRI_INGEST_URL must be the HTTPS SWIRI /event endpoint."
+            exit 1
+          fi
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
+      - name: Forward event to SWIRI
+        if: steps.preflight.outputs.ready == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        env:
+          SWIRI_INGEST_URL: ${{ secrets.SWIRI_INGEST_URL }}
+          SWIRI_INGEST_TOKEN: ${{ secrets.SWIRI_INGEST_TOKEN }}
+          REPOSITORY: ${{ github.repository }}
+          ACTOR: ${{ github.actor }}
+          EVENT_NAME: ${{ github.event_name }}
+          ACTION_NAME: ${{ github.event.action || 'push' }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          REF_NAME: ${{ github.ref }}
+          SHA: ${{ github.sha }}
+          SERVER_URL: ${{ github.server_url }}
+          WORKFLOW: ${{ github.workflow }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          jq -n \
+            --arg event_type "github.repository.activity" \
+            --arg external_event_id "github:$REPOSITORY:$EVENT_NAME:$RUN_ID:$RUN_ATTEMPT" \
+            --arg repository "$REPOSITORY" \
+            --arg actor "$ACTOR" \
+            --arg action "$ACTION_NAME" \
+            --arg event "$EVENT_NAME" \
+            --arg ref "$REF_NAME" \
+            --arg sha "$SHA" \
+            --arg workflow "$WORKFLOW" \
+            --arg server "$SERVER_URL" \
+            '{
+              event_type: $event_type,
+              severity: "low",
+              external_event_id: $external_event_id,
+              observed_at: (now | todateiso8601),
+              payload: {
+                asset_key: $repository,
+                platform: "github",
+                repository: $repository,
+                actor: $actor,
+                action: $action,
+                event_name: $event,
+                ref: $ref,
+                commit_sha: $sha,
+                workflow: $workflow,
+                repository_url: ($server + "/" + $repository)
+              }
+            }' > "$RUNNER_TEMP/swiri-event.json"
+
+          response="$RUNNER_TEMP/swiri-response.json"
+          status="$(curl --silent --show-error --output "$response" --write-out '%{http_code}' \
+            --retry 3 --retry-all-errors --retry-delay 2 --max-time 20 \
+            -X POST "$SWIRI_INGEST_URL" \
+            -H "Authorization: Bearer $SWIRI_INGEST_TOKEN" \
+            -H "Content-Type: application/json" \
+            --data-binary @"$RUNNER_TEMP/swiri-event.json")"
+
+          if [[ "$status" != "200" && "$status" != "201" ]]; then
+            echo "::error::SWIRI ingest returned HTTP $status."
+            jq -c '{ok, error, note}' "$response" 2>/dev/null || true
+            exit 1
+          fi
+          jq -e '.ok == true and .accepted == true' "$response" >/dev/null
+          jq -c '{ok, accepted, duplicate, event_id, evaluated_rules, detections_created, note}' "$response"
+          rm -f "$RUNNER_TEMP/swiri-event.json" "$response"
+
+      - name: Skip untrusted fork pull request
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
+        run: echo "Fork pull request skipped to avoid exposing integration credentials."
