@@ -70,6 +70,7 @@ jobs:
               "independent click fallback": "Fallback independente do módulo" in s,
               "touch layout": "pointer:coarse" in s,
               "mobile viewport": 'name="viewport"' in s,
+              "no-referrer policy": 'name="referrer" content="no-referrer"' in s,
           }
           for name, ok in checks.items():
               print(("PASS" if ok else "FAIL") + " " + name)
