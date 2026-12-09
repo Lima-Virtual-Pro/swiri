@@ -36,9 +36,9 @@ No Windows, execute com conta autorizada a ler o log Security. No Linux, confirm
 - Windows 4625 e 4688: média.
 - Linux sshd (falhas de autenticação): média.
 - Linux sudo/su: média.
-- Linux audit/auditd: alta.
+- Linux audit/auditd: baixa por padrão; alta apenas quando o registro indica falha explícita.
 
-O trecho de mensagem journald é omitido por padrão. include_message_excerpt=true habilita o envio de um trecho de até 400 caracteres, que pode conter dados pessoais; avalie necessidade e base legal antes de ativar.
+O trecho de mensagem journald é omitido por padrão. include_message_excerpt=true habilita o envio de um trecho de até 400 caracteres, que pode conter dados pessoais; avalie necessidade e base legal antes de ativar. O backend cria uma detecção-base quando nenhuma regra personalizada corresponder: score inicial 25/45/70/85 para severidade baixa/média/alta/crítica, com acréscimo de criticidade e exposição do ativo. Esse score é determinístico, não é probabilidade calibrada.
 
 ## Limitações da versão 0.1.0
 - Piloto técnico: ainda não é serviço Windows/Linux instalável, não possui instalador assinado, atualização automática, anti-tamper ou gestão centralizada.
