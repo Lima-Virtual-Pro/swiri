@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SWIRI — Security Web Intelligent Response Interface</title>
+<meta name="author" content="Nailson Lima">
+<meta name="description" content="SWIRI — Plataforma inteligente de resposta a incidentes de segurança cibernética. Copyright © 2026 Nailson Lima.">
+<style>
+  :root{
+    --primary:#0A2540;
+    --secondary:#00D4FF;
+    --alert:#FFB020;
+    --critical:#E5484D;
+    --success:#30A46C;
+    --neutral:#8B8D98;
+    --bg:#0d1117;
+    --panel:#161b22;
+    --panel-2:#1c2430;
+    --border:#30363d;
+    --text:#e6edf3;
+    --text-dim:#8b949e;
+    --mono:'JetBrains Mono','Fira Code',monospace;
+    --sans:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    font-family:var(--sans);
+    background:var(--bg);
+    color:var(--text);
+    overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* ============ LAYOUT ============ */
+  .app{display:grid;grid-template-rows:auto 1fr;height:100vh}
+  .main{display:grid;grid-template-columns:220px 1fr;overflow:hidden}
+
+  /* ============ HEADER / LOGO ============ */
+  header{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:14px 24px;
+    background:linear-gradient(135deg,#0A2540 0%,#0d1b2a 60%,#0d1117 100%);
+    border-bottom:1px solid var(--border);
+    gap:16px;
+    flex-wrap:wrap;
+  }
+  .brand{display:flex;align-items:center;gap:14px;min-width:0}
+  .logo{width:52px;height:52px;flex-shrink:0;filter:drop-shadow(0 0 12px rgba(0,212,255,.35))}
+  .logo svg{width:100%;height:100%}
+  .brand-text{display:flex;flex-direction:column;min-width:0}
+  .brand-name{
+    font-size:26px;font-weight:800;letter-spacing:2px;line-height:1;
+    background:linear-gradient(90deg,#00D4FF,#7ee7ff 50%,#00D4FF);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    text-shadow:0 0 24px rgba(0,212,255,.25);
+  }
+  .brand-sub{font-size:11px;color:var(--text-dim);letter-spacing:.6px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .header-status{display:flex;align-items:center;gap:18px;font-size:12px;color:var(--text-dim);flex-wrap:wrap}
+  .pulse-dot{width:9px;height:9px;border-radius:50%;background:var(--success);display:inline-block;margin-right:6px;animation:pulse 1.8s infinite}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(48,164,108,.6)}50%{box-shadow:0 0 0 6px rgba(48,164,108,0)}}
+  .clock{font-family:var(--mono);font-size:12px;color:var(--secondary)}
+
+  /* ============ SIDEBAR ============ */
+  .sidebar{
+    background:var(--panel);border-right:1px solid var(--border);
+    padding:18px 12px;display:flex;flex-direction:column;gap:6px;overflow-y:auto;
+  }
+  .nav-item{
+    display:flex;align-items:center;gap:10px;
+    padding:11px 14px;border-radius:8px;cursor:pointer;
+    font-size:13px;font-weight:500;color:var(--text-dim);
+    transition:all .18s;border:1px solid transparent;
+  }
+  .nav-item:hover{background:var(--panel-2);color:var(--text)}
+  .nav-item.active{background:rgba(0,212,255,.1);color:var(--secondary);border-color:rgba(0,212,255,.25)}
+  .nav-item .ico{font-size:15px;width:18px;text-align:center}
+  .nav-badge{margin-left:auto;font-size:10px;background:var(--critical);color:#fff;border-radius:10px;padding:1px 7px;font-weight:700}
+
+  /* ============ CONTEÚDO ============ */
+  .content{padding:22px 26px;overflow-y:auto}
+  .page{display:none;animation:fade .25s ease}
+  .page.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  h2.page-title{font-size:19px;margin-bottom:4px}
+  .page-desc{font-size:13px;color:var(--text-dim);margin-bottom:22px}
+
+  /* ============ CARDS ============ */
+  .grid{display:grid;gap:16px}
+  .grid-4{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+  .grid-2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+  .card{
+    background:var(--panel);border:1px solid var(--border);border-radius:12px;
+    padding:18px;transition:border-color .2s;
+  }
+  .card:hover{border-color:rgba(0,212,255,.3)}
+  .card h3{font-size:12px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.7px;margin-bottom:10px;font-weight:600}
+  .metric{font-size:30px;font-weight:800;font-family:var(--mono)}
+  .metric.cyan{color:var(--secondary)}
+  .metric.red{color:var(--critical)}
+  .metric.amber{color:var(--alert)}
+  .metric.green{color:var(--success)}
+  .metric-sub{font-size:11px;color:var(--text-dim);margin-top:4px}
+
+  /* ============ BADGES ============ */
+  .badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;padding:3px 9px;border-radius:20px;letter-spacing:.3px}
+  .badge.low{background:rgba(48,164,108,.15);color:var(--success);border:1px solid rgba(48,164,108,.35)}
+  .badge.medium{background:rgba(255,176,32,.15);color:var(--alert);border:1px solid rgba(255,176,32,.35)}
+  .badge.high{background:rgba(229,72,77,.15);color:var(--critical);border:1px solid rgba(229,72,77,.35)}
+  .badge.critical{background:rgba(229,72,77,.25);color:#ff6b6f;border:1px solid var(--critical);animation:pulse-badge 1.6s infinite}
+  @keyframes pulse-badge{0%,100%{opacity:1}50%{opacity:.55}}
+  .badge.conf{background:rgba(0,212,255,.12);color:var(--secondary);border:1px solid rgba(0,212,255,.3);font-family:var(--mono)}
+  .badge.rev{background:rgba(48,164,108,.12);color:var(--success)}
+  .badge.irrev{background:rgba(229,72,77,.12);color:var(--critical)}
+
+  /* ============ TABELAS ============ */
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;padding:10px 12px;color:var(--text-dim);font-size:11px;text-transform:uppercase;letter-spacing:.6px;border-bottom:1px solid var(--border);font-weight:600}
+  td{padding:12px;border-bottom:1px solid rgba(48,54,61,.5)}
+  tr:hover td{background:rgba(0,212,255,.03)}
+  .mono{font-family:var(--mono);font-size:12px}
+
+  /* ============ BOTÕES ============ */
+  .btn{
+    font-family:var(--sans);font-size:13px;font-weight:600;
+    padding:9px 16px;border-radius:8px;border:1px solid transparent;
+    cursor:pointer;transition:all .16s;display:inline-flex;align-items:center;gap:6px;
+  }
+  .btn-primary{background:var(--secondary);color:#04131f}
+  .btn-primary:hover{background:#33ddff;transform:translateY(-1px)}
+  .btn-success{background:var(--success);color:#fff}
+  .btn-success:hover{background:#3cbf7f}
+  .btn-danger{background:var(--critical);color:#fff}
+  .btn-danger:hover{background:#ef5f63}
+  .btn-ghost{background:transparent;color:var(--text-dim);border-color:var(--border)}
+  .btn-ghost:hover{color:var(--text);border-color:var(--neutral)}
+  .btn-warn{background:var(--alert);color:#241a00}
+  .btn-warn:hover{background:#ffc44d}
+  .btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+  .btn-sm{padding:5px 11px;font-size:11px}
+
+  /* ============ INCIDENTE DETALHE ============ */
+  .incident-header{
+    background:linear-gradient(135deg,var(--panel) 0%,var(--panel-2) 100%);
+    border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:18px;
+  }
+  .incident-header .meta{display:flex;gap:22px;flex-wrap:wrap;margin-top:12px;font-size:12px;color:var(--text-dim)}
+  .incident-header .meta b{color:var(--text);font-weight:600}
+  .action-card{
+    background:var(--panel);border:1px solid var(--border);border-left:3px solid var(--neutral);
+    border-radius:10px;padding:16px;margin-bottom:12px;transition:border-color .2s;
+  }
+  .action-card.risk-low{border-left-color:var(--success)}
+  .action-card.risk-medium{border-left-color:var(--alert)}
+  .action-card.risk-high,.action-card.risk-critical{border-left-color:var(--critical)}
+  .action-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+  .action-title{font-size:14px;font-weight:600}
+  .action-badges{display:flex;gap:6px;flex-wrap:wrap}
+  pre.code{
+    background:#0a0e14;border:1px solid var(--border);border-radius:6px;
+    padding:11px 13px;font-family:var(--mono);font-size:12px;color:#7ee787;
+    overflow-x:auto;margin-top:11px;white-space:pre-wrap;word-break:break-word;
+  }
+  .action-actions{display:flex;gap:8px;margin-top:13px;flex-wrap:wrap}
+
+  /* ============ CONSOLE DE INTELIGÊNCIA ============ */
+  .console{
+    background:#0a0e14;border:1px solid var(--border);border-radius:10px;
+    padding:14px;font-family:var(--mono);font-size:12px;height:280px;
+    overflow-y:auto;line-height:1.65;
+  }
+  .console .ln{display:block;white-space:pre-wrap;word-break:break-word}
+  .console .t-info{color:var(--secondary)}
+  .console .t-warn{color:var(--alert)}
+  .console .t-crit{color:var(--critical)}
+  .console .t-ok{color:var(--success)}
+  .console .t-dim{color:var(--text-dim)}
+
+  /* ============ MOTORES ============ */
+  .engine{
+    background:var(--panel);border:1px solid var(--border);border-radius:12px;
+    padding:16px;display:flex;flex-direction:column;gap:10px;
+  }
+  .engine-head{display:flex;align-items:center;gap:10px}
+  .engine-icon{width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0}
+  .engine-name{font-size:13px;font-weight:700}
+  .engine-desc{font-size:11px;color:var(--text-dim);margin-top:2px}
+  .engine-status{margin-left:auto;font-size:10px;font-family:var(--mono)}
+  .progress{height:6px;background:var(--border);border-radius:4px;overflow:hidden}
+  .progress > div{height:100%;background:linear-gradient(90deg,var(--secondary),#7ee7ff);border-radius:4px;transition:width .5s}
+  .engine-stat{display:flex;justify-content:space-between;font-size:11px;color:var(--text-dim);font-family:var(--mono)}
+
+  /* ============ TOAST ============ */
+  .toast-wrap{position:fixed;bottom:22px;right:22px;display:flex;flex-direction:column;gap:9px;z-index:9999}
+  .toast{
+    background:var(--panel-2);border:1px solid var(--border);border-left:3px solid var(--secondary);
+    border-radius:8px;padding:12px 16px;font-size:13px;min-width:260px;
+    box-shadow:0 8px 30px rgba(0,0,0,.5);animation:slide-in .3s ease;
+  }
+  .toast.success{border-left-color:var(--success)}
+  .toast.danger{border-left-color:var(--critical)}
+  .toast.warn{border-left-color:var(--alert)}
+  @keyframes slide-in{from{transform:translateX(120%);opacity:0}to{transform:none;opacity:1}}
+
+  /* ============ MODAL ============ */
+  .modal-bg{
+    position:fixed;inset:0;background:rgba(4,8,14,.78);backdrop-filter:blur(4px);
+    display:none;align-items:center;justify-content:center;z-index:9000;padding:20px;
+  }
+  .modal-bg.show{display:flex;animation:fade .2s}
+  .modal{
+    background:var(--panel);border:1px solid var(--border);border-radius:14px;
+    max-width:560px;width:100%;max-height:88vh;overflow-y:auto;padding:24px;
+  }
+  .modal h3{font-size:16px;margin-bottom:6px}
+  .modal p{font-size:13px;color:var(--text-dim);line-height:1.6;margin-bottom:16px}
+  .modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:11px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+  .field input,.field select,.field textarea{
+    width:100%;background:#0a0e14;border:1px solid var(--border);border-radius:7px;
+    padding:9px 11px;color:var(--text);font-family:var(--sans);font-size:13px;
+  }
+  .field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--secondary)}
+
+  /* ============ RESPONSIVO ============ */
+  @media(max-width:900px){
+    .main{grid-template-columns:1fr}
+    .sidebar{
+      flex-direction:row;overflow-x:auto;padding:10px;border-right:none;
+      border-bottom:1px solid var(--border);gap:4px;
+    }
+    .nav-item{white-space:nowrap;padding:8px 12px;font-size:12px}
+    .nav-item span.label{display:none}
+    .nav-badge{display:none}
+    .content{padding:16px}
+  }
+  @media(max-width:640px){
+    header{padding:11px 14px}
+    .logo{width:40px;height:40px}
+    .brand-name{font-size:20px}
+    .brand-sub{display:none}
+    .header-status{gap:10px;font-size:10px}
+    .clock{display:none}
+    .metric{font-size:24px}
+    .grid-2{grid-template-columns:1fr}
+    .incident-header .meta{gap:12px}
+    .action-top{flex-direction:column}
+    .toast-wrap{left:12px;right:12px;bottom:12px}
+    .toast{min-width:auto}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ============ HEADER ============ -->
+  <header>
+    <div class="brand">
+      <div class="logo">
+        <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Logomarca SWIRI">
+          <defs>
+            <linearGradient id="gShield" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#00D4FF"/>
+              <stop offset="55%" stop-color="#0091c4"/>
+              <stop offset="100%" stop-color="#0A2540"/>
+            </linearGradient>
+            <linearGradient id="gPulse" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#00D4FF" stop-opacity="0"/>
+              <stop offset="50%" stop-color="#7ee7ff"/>
+              <stop offset="100%" stop-color="#00D4FF" stop-opacity="0"/>
+            </linearGradient>
+            <filter id="glow">
+              <feGaussianBlur stdDeviation="1.4" result="b"/>
+              <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+          </defs>
+          <!-- Escudo -->
+          <path d="M32 4 L56 13 V32 C56 46 45 56 32 60 C19 56 8 46 8 32 V13 Z"
+                fill="url(#gShield)" opacity="0.16" stroke="url(#gShield)" stroke-width="2"/>
+          <!-- Olho central (IA) -->
+          <ellipse cx="32" cy="31" rx="13" ry="8" fill="none" stroke="#00D4FF" stroke-width="1.8" filter="url(#glow)"/>
+          <circle cx="32" cy="31" r="4.4" fill="#00D4FF" filter="url(#glow)"/>
+          <circle cx="32" cy="31" r="1.6" fill="#04131f"/>
+          <!-- Linha de pulso (W = waveform de resposta) -->
+          <path d="M15 43 L22 43 L26 36 L30 48 L34 39 L37 45 L41 45 L45 39 L49 43"
+                fill="none" stroke="url(#gPulse)" stroke-width="2.2"
+                stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)"/>
+          <!-- Nós de rede -->
+          <circle cx="14" cy="19" r="1.8" fill="#7ee7ff"/>
+          <circle cx="50" cy="19" r="1.8" fill="#7ee7ff"/>
+          <circle cx="32" cy="50" r="1.8" fill="#7ee7ff"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <div class="brand-name">SWIRI</div>
+        <div class="brand-sub">Security Web Intelligent Response Interface</div>
+      </div>
+    </div>
+    <div class="header-status">
+      <span><span class="pulse-dot"></span>Sistemas operacionais</span>
+      <span class="clock" id="clock">--:--:--</span>
+    </div>
+  </header>
+
+  <!-- ============ MAIN ============ -->
+  <div class="main">
+
+    <!-- SIDEBAR -->
+    <nav class="sidebar">
+      <div class="nav-item active" data-page="dashboard"><span class="ico">◈</span><span class="label">Dashboard</span></div>
+      <div class="nav-item" data-page="incidents"><span class="ico">⚑</span><span class="label">Incidentes</span><span class="nav-badge" id="navIncBadge">3</span></div>
+      <div class="nav-item" data-page="approvals"><span class="ico">✓</span><span class="label">Aprovações</span><span class="nav-badge" id="navAppBadge">4</span></div>
+      <div class="nav-item" data-page="engines"><span class="ico">⚙</span><span class="label">Motores IA</span></div>
+      <div class="nav-item" data-page="audit"><span class="ico">▤</span><span class="label">Auditoria</span></div>
+    </nav>
+
+    <!-- CONTENT -->
+    <div class="content">
+
+      <!-- ===== DASHBOARD ===== -->
+      <div class="page active" id="page-dashboard">
+        <h2 class="page-title">Dashboard Operacional</h2>
+        <p class="page-desc">Visão em tempo real do estado de segurança e prontidão operacional.</p>
+
+        <div class="grid grid-4" style="margin-bottom:20px">
+          <div class="card"><h3>Incidentes ativos</h3><div class="metric red" id="mActive">3</div><div class="metric-sub">2 críticos · 1 médio</div></div>
+          <div class="card"><h3>Aprovações pendentes</h3><div class="metric amber" id="mPending">4</div><div class="metric-sub">Aguardando decisão humana</div></div>
+          <div class="card"><h3>Ações auto-executadas</h3><div class="metric green" id="mAuto">12</div><div class="metric-sub">Últimas 24h · todas reversíveis</div></div>
+          <div class="card"><h3>Score de confiança médio</h3><div class="metric cyan" id="mConf">0.86</div><div class="metric-sub">Limiar mínimo: 0.70</div></div>
+        </div>
+
+        <div class="grid grid-2">
+          <div class="card">
+            <h3>Console de Inteligência (tempo real)</h3>
+            <div class="console" id="console">
+              <span class="ln t-dim">[SWIRI] Inicializando motores de inteligência...</span>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Distribuição por severidade</h3>
+            <div style="display:flex;flex-direction:column;gap:14px;margin-top:6px">
+              <div>
+                <div class="engine-stat"><span>Crítico</span><span>2</span></div>
+                <div class="progress"><div style="width:40%;background:var(--critical)"></div></div>
+              </div>
+              <div>
+                <div class="engine-stat"><span>Alto</span><span>1</span></div>
+                <div class="progress"><div style="width:20%;background:var(--alert)"></div></div>
+              </div>
+              <div>
+                <div class="engine-stat"><span>Médio</span><span>1</span></div>
+                <div class="progress"><div style="width:20%;background:#d4a72c"></div></div>
+              </div>
+              <div>
+                <div class="engine-stat"><span>Baixo</span><span>1</span></div>
+                <div class="progress"><div style="width:20%;background:var(--success)"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== INCIDENTES ===== -->
+      <div class="page" id="page-incidents">
+        <h2 class="page-title">Incidentes</h2>
+        <p class="page-desc">Incidentes detectados pelos motores de percepção e analisados pela camada de inteligência.</p>
+        <div class="card" style="padding:0;overflow:hidden">
+          <table>
+            <thead>
+              <tr><th>ID</th><th>Incidente</th><th>Severidade</th><th>Confiança</th><th>Status</th><th>Ação</th></tr>
+            </thead>
+            <tbody id="incidentTable"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ===== APROVAÇÕES ===== -->
+      <div class="page" id="page-approvals">
+        <h2 class="page-title">Fila de Aprovação Humana</h2>
+        <p class="page-desc">Ações propostas pela IA que exigem decisão humana antes da execução.</p>
+        <div id="approvalList"></div>
+      </div>
+
+      <!-- ===== MOTORES ===== -->
+      <div class="page" id="page-engines">
+        <h2 class="page-title">Motores de Inteligência</h2>
+        <p class="page-desc">Capacidades analíticas ampliadas que alimentam a camada de inteligência do SWIRI.</p>
+        <div class="grid grid-2" id="engineGrid"></div>
+        <div style="margin-top:20px">
+          <button class="btn btn-primary" onclick="runAllEngines()">▶ Executar ciclo completo de análise</button>
+          <button class="btn btn-ghost" onclick="resetEngines()">↺ Reiniciar motores</button>
+        </div>
+      </div>
+
+      <!-- ===== AUDITORIA ===== -->
+      <div class="page" id="page-audit">
+        <h2 class="page-title">Trilha de Auditoria</h2>
+        <p class="page-desc">Registro append-only com hash encadeado (SHA-256 simulado) de todas as decisões.</p>
+        <div class="card" style="padding:0;overflow:hidden">
+          <table>
+            <thead><tr><th>#</th><th>Timestamp</th><th>Evento</th><th>Ator</th><th>Hash</th></tr></thead>
+            <tbody id="auditTable"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ============ MODAL ============ -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal" id="modalBox"></div>
+</div>
+
+<!-- ============ TOASTS ============ -->
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+/* =========================================================
+   SWIRI — Security Web Intelligent Response Interface
+   Copyright © 2026 Nailson Lima. Todos os direitos reservados.
+   Contato: onsite.limavirtual@gmail.com
+   ========================================================= */
+
+/* ---------- UTILIDADES ---------- */
+const $ = s => document.querySelector(s);
+const el = (tag, cls, html) => { const e = document.createElement(tag); if(cls) e.className = cls; if(html!==undefined) e.innerHTML = html; return e; };
+const now = () => new Date().toLocaleTimeString('pt-BR');
+const rnd = (min,max) => Math.random()*(max-min)+min;
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+
+function toast(msg, type='info'){
+  const t = el('div','toast '+type, msg);
+  $('#toastWrap').appendChild(t);
+  setTimeout(()=>{ t.style.opacity='0'; t.style.transform='translateX(120%)'; t.style.transition='all .3s'; setTimeout(()=>t.remove(),300); }, 3600);
+}
+
+/* ---------- RELÓGIO ---------- */
+setInterval(()=>{ $('#clock').textContent = now(); }, 1000);
+
+/* ---------- NAVEGAÇÃO ---------- */
+document.querySelectorAll('.nav-item').forEach(n=>{
+  n.addEventListener('click',()=>{
+    document.querySelectorAll('.nav-item').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+    n.classList.add('active');
+    $('#page-'+n.dataset.page).classList.add('active');
+  });
+});
+
+/* =========================================================
+   MOTOR 1 — CORRELAÇÃO DE EVENTOS
+   ========================================================= */
+const CorrelationEngine = {
+  id:'correlation', name:'Correlação de Eventos', icon:'◈', color:'#00D4FF',
+  desc:'Agrupa alertas por similaridade, vizinhança temporal e cadeia de ataque.',
+  status:'idle', processed:0, load:0,
+  run(log){
+    this.status='running'; this.load=Math.round(rnd(40,95));
+    log('t-info','[Correlação] Ingestão de 1.284 eventos de 7 fontes (Wazuh, Sentinel, EDR, Firewall).');
+    log('t-dim','[Correlação] Aplicando clustering por janela temporal (60s) e grafo de dependência.');
+    const groups = Math.round(rnd(3,9));
+    log('t-ok',`[Correlação] ${groups} grupos de incidentes correlacionados. Redução de ruído: ${Math.round(rnd(60,92))}%.`);
+    this.processed += 1284; this.load=0; this.status='done';
+    return {groups};
+  }
+};
+
+/* =========================================================
+   MOTOR 2 — ANÁLISE HEURÍSTICA E CAUSA RAIZ
+   ========================================================= */
+const HeuristicEngine = {
+  id:'heuristic', name:'Análise Heurística', icon:'◬', color:'#FFB020',
+  desc:'Aplica regras de inferência e árvores de decisão para hipótese de causa raiz.',
+  status:'idle', processed:0, load:0,
+  run(log){
+    this.status='running'; this.load=Math.round(rnd(45,90));
+    log('t-warn','[Heurística] Avaliando 42 regras de inferência sobre os grupos correlacionados.');
+    const hyp = ['Movimento lateral via credencial comprometida','Exfiltração por canal cifrado','Abuso de identidade de agente de IA','Escalonamento de privilégio em endpoint'][Math.floor(rnd(0,4))];
+    log('t-info',`[Heurística] Hipótese dominante: ${hyp}`);
+    log('t-dim',`[Heurística] Confiança da hipótese: ${rnd(0.72,0.94).toFixed(2)}`);
+    this.processed += 42; this.load=0; this.status='done';
+    return {hyp};
+  }
+};
+
+/* =========================================================
+   MOTOR 3 — DETECÇÃO DE ANOMALIAS (UEBA)
+   ========================================================= */
+const AnomalyEngine = {
+  id:'anomaly', name:'Detecção de Anomalias (UEBA)', icon:'◎', color:'#E5484D',
+  desc:'Modelo comportamental para identificar desvios de baseline em usuários e agentes.',
+  status:'idle', processed:0, load:0,
+  run(log){
+    this.status='running'; this.load=Math.round(rnd(50,98));
+    log('t-crit','[Anomalias] Comparando comportamento atual com baseline de 30 dias.');
+    const score = rnd(0.71,0.99);
+    log('t-warn',`[Anomalias] Desvio detectado em identidade de agente de IA. Score: ${score.toFixed(2)}`);
+    log('t-dim','[Anomalias] Fatores: horário atípico, volume de chamadas de ferramenta 4.2σ acima da média.');
+    this.processed += 318; this.load=0; this.status='done';
+    return {score};
+  }
+};
+
+/* =========================================================
+   MOTOR 4 — SCORING DE RISCO E CONFIANÇA
+   ========================================================= */
+const ScoringEngine = {
+  id:'scoring', name:'Scoring de Risco e Confiança', icon:'◉', color:'#30A46C',
+  desc:'Calcula risk_level e confidence por ação proposta, alimentando o ConfidenceGate.',
+  status:'idle', processed:0, load:0,
+  run(log){
+    this.status='running'; this.load=Math.round(rnd(55,95));
+    log('t-info','[Scoring] Calculando matriz risco × reversibilidade × confiança.');
+    const matrix = [
+      {action:'Revogar credencial de agente de IA', risk:'low', reversible:true, confidence:0.91},
+      {action:'Isolar host comprometido', risk:'medium', reversible:true, confidence:0.83},
+      {action:'Bloquear IP malicioso', risk:'low', reversible:true, confidence:0.94},
+      {action:'Desligar serviço de produção', risk:'critical', reversible:false, confidence:0.76}
+    ];
+    matrix.forEach(m=>log('t-dim',`[Scoring] ${m.action} → risco=${m.risk}, reversível=${m.reversible}, conf=${m.confidence}`));
+    this.processed += matrix.length; this.load=0; this.status='done';
+    return {matrix};
+  }
+};
+
+/* =========================================================
+   MOTOR 5 — GERAÇÃO DE PLAYBOOKS
+   ========================================================= */
+const PlaybookEngine = {
+  id:'playbook', name:'Geração de Playbooks', icon:'⚙', color:'#7ee7ff',
+  desc:'Sintetiza planos de ação executáveis a partir da hipótese e do scoring.',
+  status:'idle', processed:0, load:0,
+  run(log){
+    this.status='running'; this.load=Math.round(rnd(40,88));
+    log('t-info','[Playbook] Sintetizando playbook com base na hipótese + matriz de risco.');
+    log('t-ok','[Playbook] 4 ações propostas. 2 elegíveis para auto-execução, 2 requerem aprovação humana.');
+    this.processed += 4; this.load=0; this.status='done';
+    return {actions:4};
+  }
+};
+
+/* =========================================================
+   MOTOR 6 — SIMULAÇÃO DE IMPACTO (DIGITAL TWIN)
+   ========================================================= */
+const ImpactEngine = {
+  id:'impact', name:'Simulação de Impacto (Digital Twin)', icon:'⧉', color:'#c084fc',
+  desc:'Estima o raio de explosão de cada ação antes da execução.',
+  status:'idle', processed:0, load:0,
+  run(log){
+    this.status='running'; this.load=Math.round(rnd(60,97));
+    log('t-info','[Impacto] Executando simulação em gêmeo digital da infraestrutura.');
+    log('t-warn','[Impacto] Ação "Desligar serviço de produção" → indisponibilidade estimada: 12 min, 3 serviços afetados.');
+    log('t-ok','[Impacto] Ação "Revogar credencial de agente" → impacto: 0 serviços afetados, reversível.');
+    this.processed += 6; this.load=0; this.status='done';
+    return {simulated:true};
+  }
+};
+
+const ENGINES = [CorrelationEngine, HeuristicEngine, AnomalyEngine, ScoringEngine, PlaybookEngine, ImpactEngine];
+
+/* ---------- RENDER MOTORES ---------- */
+function renderEngines(){
+  const grid = $('#engineGrid');
+  grid.innerHTML = '';
+  ENGINES.forEach(e=>{
+    const c = el('div','engine');
+    c.innerHTML = `
+      <div class="engine-head">
+        <div class="engine-icon" style="background:${e.color}22;color:${e.color}">${e.icon}</div>
+        <div style="flex:1;min-width:0">
+          <div class="engine-name">${e.name}</div>
+          <div class="engine-desc">${e.desc}</div>
+        </div>
+        <span class="engine-status" id="st-${e.id}" style="color:var(--text-dim)">● idle</span>
+      </div>
+      <div class="progress"><div id="pr-${e.id}" style="width:0%"></div></div>
+      <div class="engine-stat"><span id="proc-${e.id}">Processados: ${e.processed}</span><span id="load-${e.id}">0%</span></div>
+    `;
+    grid.appendChild(c);
+  });
+}
+
+/* ---------- EXECUTAR CICLO COMPLETO ---------- */
+async function runAllEngines(){
+  const log = (cls,msg)=>appendConsole(cls,msg);
+  log('t-info','═══ Iniciando ciclo completo de inteligência SWIRI ═══');
+  for(const e of ENGINES){
+    e.status='running';
+    $('#st-'+e.id).textContent='● running';
+    $('#st-'+e.id).style.color=e.color;
+    // animação de carga
+    for(let i=0;i<=100;i+=10){
+      $('#pr-'+e.id).style.width=i+'%';
+      $('#load-'+e.id).textContent=i+'%';
+      await new Promise(r=>setTimeout(r,45));
+    }
+    e.run(log);
+    $('#st-'+e.id).textContent='● done';
+    $('#st-'+e.id).style.color='var(--success)';
+    $('#proc-'+e.id).textContent='Processados: '+e.processed;
+    await new Promise(r=>setTimeout(r,180));
+  }
+  log('t-ok','═══ Ciclo completo concluído. Portão de Confiança avaliou 4 ações. ═══');
+  toast('Ciclo de inteligência concluído com sucesso.','success');
+  updateDashboard();
+  addAudit('Ciclo de inteligência completo', 'SWIRI Core');
+}
+
+function resetEngines(){
+  ENGINES.forEach(e=>{ e.status='idle'; e.processed=0; e.load=0; });
+  renderEngines();
+  toast('Motores reiniciados.','info');
+}
+
+/* ---------- CONSOLE ---------- */
+function appendConsole(type, msg){
+  const c = $('#console');
+  const line = el('span','ln '+type, `[${now()}] ${msg}`);
+  c.appendChild(line);
+  c.scrollTop = c.scrollHeight;
+}
+
+/* =========================================================
+   DADOS DE DEMONSTRAÇÃO — INCIDENTES
+   ========================================================= */
+const INCIDENTS = [
+  {
+    id:'INC-2041',
+    title:'Movimento lateral detectado em endpoint',
+    severity:'critical',
+    confidence:0.91,
+    status:'pending',
+    summary:'Processo atípico em WORKSTATION-07 tentando acessar compartilhamentos administrativos. Correlação com credencial comprometida.',
+    actions:[
+      {title:'Revogar credencial do agente de IA', risk:'low', reversible:true, confidence:0.91, cmd:'swiri revoke --agent AGT-3321 --reason lateral_movement'},
+      {title:'Isolar WORKSTATION-07 da rede', risk:'medium', reversible:true, confidence:0.84, cmd:'swiri isolate --host WORKSTATION-07 --vlan quarantine'}
+    ]
+  },
+  {
+    id:'INC-2042',
+    title:'Exfiltração via canal cifrado',
+    severity:'high',
+    confidence:0.78,
+    status:'pending',
+    summary:'Volume anômalo de tráfego de saída para domínio recém-registrado. Baseline indica 4.2σ acima da média.',
+    actions:[
+      {title:'Bloquear domínio de destino no firewall', risk:'low', reversible:true, confidence:0.88, cmd:'swiri block --domain suspicious-cdn.example --scope egress'},
+      {title:'Capturar pacotes para forense', risk:'low', reversible:true, confidence:0.82, cmd:'swiri capture --flow 10.0.4.22:443 --duration 300s'}
+    ]
+  },
+  {
+    id:'INC-2043',
+    title:'Tentativa de prompt injection em agente de IA',
+    severity:'medium',
+    confidence:0.73,
+    status:'pending',
+    summary:'Entrada maliciosa detectada no canal de atendimento tentando forçar o agente a executar ferramentas restritas.',
+    actions:[
+      {title:'Aplicar filtro de entrada no agente', risk:'low', reversible:true, confidence:0.77, cmd:'swiri guard --agent AGT-1180 --enable injection_filter'},
+      {title:'Desligar serviço de produção temporariamente', risk:'critical', reversible:false, confidence:0.76, cmd:'swiri stop --service prod-agent-gateway'}
+    ]
+  }
+];
+
+/* ---------- RENDER INCIDENTES ---------- */
+function renderIncidents(){
+  const tb = $('#incidentTable');
+  tb.innerHTML = '';
+  INCIDENTS.forEach(i=>{
+    const tr = el('tr');
+    tr.innerHTML = `
+      <td class="mono">${i.id}</td>
+      <td>${i.title}<div style="font-size:11px;color:var(--text-dim);margin-top:3px">${i.summary}</div></td>
+      <td><span class="badge ${i.severity}">${i.severity}</span></td>
+      <td><span class="badge conf">${i.confidence.toFixed(2)}</span></td>
+      <td><span class="badge ${i.status==='pending'?'medium':'low'}">${i.status==='pending'?'aguardando':'executado'}</span></td>
+      <td><button class="btn btn-ghost btn-sm" onclick="openIncident('${i.id}')">Analisar</button></td>
+    `;
+    tb.appendChild(tr);
+  });
+  $('#navIncBadge').textContent = INCIDENTS.filter(i=>i.status==='pending').length;
+  $('#navAppBadge').textContent = INCIDENTS.reduce((a,i)=>a+i.actions.length,0);
+}
+
+/* ---------- MODAL DE INCIDENTE ---------- */
+function openIncident(id){
+  const inc = INCIDENTS.find(i=>i.id===id);
+  if(!inc) return;
+  const box = $('#modalBox');
+  box.innerHTML = `
+    <h3>${inc.title}</h3>
+    <p>${inc.summary}</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px">
+      <span class="badge ${inc.severity}">${inc.severity}</span>
+      <span class="badge conf">confiança ${inc.confidence.toFixed(2)}</span>
+      <span class="badge ${inc.status==='pending'?'medium':'low'}">${inc.status==='pending'?'aguardando aprovação':'executado'}</span>
+    </div>
+    <h3 style="font-size:13px;margin:14px 0 8px">Ações propostas pela IA</h3>
+  `;
+  inc.actions.forEach((a,idx)=>{
+    const gate = evaluateGate(a);
+    const actionCard = el('div','action-card risk-'+a.risk);
+    actionCard.innerHTML = `
+      <div class="action-top">
+        <div class="action-title">${a.title}</div>
+        <div class="action-badges">
+          <span class="badge ${a.risk}">${a.risk}</span>
+          <span class="badge conf">${a.confidence.toFixed(2)}</span>
+          <span class="badge ${a.reversible?'rev':'irrev'}">${a.reversible?'reversível':'irreversível'}</span>
+        </div>
+      </div>
+      <pre class="code">${a.cmd}</pre>
+      <div style="font-size:11px;color:var(--text-dim);margin-top:8px">Decisão do Portão: <b style="color:${gate.color}">${gate.label}</b> — ${gate.reason}</div>
+      <div class="action-actions">
+        ${gate.decision==='auto'
+          ? `<button class="btn btn-success btn-sm" onclick="executeAction('${inc.id}',${idx},true)">⚡ Executar automaticamente</button>`
+          : gate.decision==='human'
+            ? `<button class="btn btn-primary btn-sm" onclick="executeAction('${inc.id}',${idx},false)">✓ Aprovar e executar</button>
+               <button class="btn btn-ghost btn-sm" onclick="rejectAction('${inc.id}',${idx})">✗ Rejeitar</button>`
+            : `<button class="btn btn-danger btn-sm" disabled>⛔ Bloqueado — investigar manualmente</button>`}
+      </div>
+    `;
+    box.appendChild(actionCard);
+  });
+  const closeBtn = el('div','modal-actions',
+    `<button class="btn btn-ghost" onclick="closeModal()">Fechar</button>`);
+  box.appendChild(closeBtn);
+  $('#modalBg').classList.add('show');
+}
+
+function closeModal(){ $('#modalBg').classList.remove('show'); }
+$('#modalBg').addEventListener('click', e=>{ if(e.target.id==='modalBg') closeModal(); });
+
+/* ---------- PORTÃO DE CONFIANÇA ---------- */
+function evaluateGate(a){
+  if(!a.reversible)
+    return {decision:'human', label:'APROVAÇÃO OBRIGATÓRIA', color:'var(--alert)', reason:'Ação irreversível exige aprovação humana explícita.'};
+  if(a.confidence < 0.70)
+    return {decision:'blocked', label:'BLOQUEADO', color:'var(--critical)', reason:'Confiança abaixo do limiar mínimo (0.70).'};
+  if(a.risk==='high'||a.risk==='critical')
+    return {decision:'human', label:'APROVAÇÃO OBRIGATÓRIA', color:'var(--alert)', reason:'Risco elevado exige revisão humana.'};
+  if(a.risk==='low' && a.confidence>=0.85)
+    return {decision:'auto', label:'AUTO-EXECUTÁVEL', color:'var(--success)', reason:'Baixo risco + reversível + alta confiança.'};
+  return {decision:'human', label:'APROVAÇÃO OBRIGATÓRIA', color:'var(--alert)', reason:'Padrão conservador: requer revisão.'};
+}
+
+/* ---------- EXECUTAR / REJEITAR ---------- */
+function executeAction(incId, idx, auto){
+  const inc = INCIDENTS.find(i=>i.id===incId);
+  const a = inc.actions[idx];
+  a.executed = true;
+  toast(`Ação executada: ${a.title}${auto?' (auto)':' (aprovada)'}`,'success');
+  addAudit(`Execução: ${a.title}`, auto?'Motor IA':'Operador humano');
+  closeModal();
+  updateDashboard();
+}
+function rejectAction(incId, idx){
+  const inc = INCIDENTS.find(i=>i.id===incId);
+  const a = inc.actions[idx];
+  toast(`Ação rejeitada: ${a.title}`,'warn');
+  addAudit(`Rejeição: ${a.title}`,'Operador humano');
+  closeModal();
+}
+
+/* ---------- DASHBOARD ---------- */
+function updateDashboard(){
+  const active = INCIDENTS.filter(i=>i.status==='pending').length;
+  const pending = INCIDENTS.reduce((a,i)=>a + i.actions.filter(x=>!x.executed).length,0);
+  $('#mActive').textContent = active;
+  $('#mPending').textContent = pending;
+  $('#mAuto').textContent = INCIDENTS.reduce((a,i)=>a + i.actions.filter(x=>x.executed).length,0);
+  const avg = INCIDENTS.reduce((a,i)=>a + i.confidence,0)/INCIDENTS.length;
+  $('#mConf').textContent = avg.toFixed(2);
+  renderIncidents();
+}
+
+/* =========================================================
+   AUDITORIA ENCADEADA (SHA-256 SIMULADO)
+   ========================================================= */
+let auditChain = [];
+let lastHash = 'GENESIS0000000000000000000000000000000000000000000000000000000000';
+
+function fakeSha256(str){
+  // Hash determinístico de 64 hex chars para demonstração
+  let h1 = 0x811c9dc5, h2 = 0x01000193;
+  for(let i=0;i<str.length;i++){
+    h1 ^= str.charCodeAt(i); h1 = Math.imul(h1, 16777619) >>> 0;
+    h2 ^= str.charCodeAt(i) + i; h2 = Math.imul(h2, 2246822519) >>> 0;
+  }
+  const part = n => n.toString(16).padStart(8,'0');
+  return (part(h1)+part(h2)+part(h1^h2)+part(h1+h2)+part(h2-h1)+part(h1*3)+part(h2*7)+part(h1^0xdeadbeef)).slice(0,64);
+}
+
+function addAudit(event, actor){
+  const ts = new Date().toISOString();
+  const payload = lastHash + '|' + ts + '|' + event + '|' + actor;
+  const hash = fakeSha256(payload);
+  auditChain.push({ts, event, actor, hash});
+  lastHash = hash;
+  renderAudit();
+}
+
+function renderAudit(){
+  const tb = $('#auditTable');
+  if(!tb) return;
+  tb.innerHTML = '';
+  auditChain.slice().reverse().forEach((a,i)=>{
+    const tr = el('tr');
+    tr.innerHTML = `
+      <td class="mono">${auditChain.length - i}</td>
+      <td class="mono" style="font-size:11px">${a.ts}</td>
+      <td>${a.event}</td>
+      <td><span class="badge ${a.actor==='Motor IA'?'conf':'rev'}">${a.actor}</span></td>
+      <td class="mono" style="font-size:10px;color:var(--text-dim)">${a.hash.slice(0,16)}…</td>
+    `;
+    tb.appendChild(tr);
+  });
+}
+
+/* =========================================================
+   INICIALIZAÇÃO
+   ========================================================= */
+function init(){
+  renderEngines();
+  renderIncidents();
+  updateDashboard();
+  addAudit('Sistema SWIRI inicializado','SWIRI Core');
+  setTimeout(()=>appendConsole('t-ok','[SWIRI] Sistema inicializado. Todos os motores prontos.'),300);
+  setTimeout(()=>appendConsole('t-info','[SWIRI] Monitorando 7 fontes de telemetria em tempo real.'),900);
+  setTimeout(()=>appendConsole('t-warn','[SWIRI] Alerta recebido: 3 incidentes ativos na fila de triagem.'),1600);
+}
+init();
+
+/* Expõe funções para o HTML */
+window.openIncident = openIncident;
+window.closeModal = closeModal;
+window.executeAction = executeAction;
+window.rejectAction = rejectAction;
+window.runAllEngines = runAllEngines;
+window.resetEngines = resetEngines;
+</script>
+</body>
+</html>
