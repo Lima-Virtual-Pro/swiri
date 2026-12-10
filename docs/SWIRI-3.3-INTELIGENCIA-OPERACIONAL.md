@@ -7,7 +7,7 @@
 - Interface `Inteligência 3.3`: métricas persistidas, seleção de evento, análise manual, seleção de ativo, simulação, tabela de impacto e formulário de dependências.
 - Integração com o ciclo de motores: tenta análise comportamental para cada evento processado; falhas UEBA são contabilizadas separadamente e não interrompem o motor de regras.
 - Baseline não é treinado com eventos sem ator identificável: estes ficam sem baseline, evitando agrupar identidades desconhecidas.
-- RLS: leitura de perfis/observações por membros do workspace; gravação somente pelo backend privilegiado. Dependências: leitura por membros e escrita por owner/admin/analyst.
+- RLS: leitura de perfis/observações por membros do workspace; gravação somente pelo backend privilegiado; RPC de contador público restrita a anon (removida execução para authenticated/service_role); gravação somente pelo backend privilegiado. Dependências: leitura por membros e escrita por owner/admin/analyst.
 - Integridade de tenant: chaves estrangeiras compostas impedem associar ativos/eventos de workspaces diferentes.
 - QA ampliado para verificar endpoint e tabelas da inteligência.
 
