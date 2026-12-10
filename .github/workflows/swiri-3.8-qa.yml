@@ -14,4 +14,4 @@ jobs:
           node-version: 22
       - run: node --check swiri-3.8.js
       - run: node --check swiri-assistant.js
-      - run: node --test tests/swiri-3.8-contract.test.mjs tests/swiri-3.8.1-assistant.test.mjs tests/swiri-3.8.3-assistant.test.mjs
+      - run: node --test tests/swiri-3.8-contract.test.mjs tests/swiri-3.8.1-assistant.test.mjs tests/swiri-3.8.3-assistant.test.mjs tests/swiri-3.8.3-db-indexes.test.mjs
