@@ -654,7 +654,9 @@ async function load(){if(!workspace)return;status("Sincronizando…");const jobs
  api("dashboard?workspace_id="+encodeURIComponent(workspace.id)),query("swiri_assets"),query("swiri_integrations"),query("swiri_detections"),query("swiri_detection_rules"),query("swiri_playbooks"),query("swiri_playbook_runs"),query("swiri_qa_runs"),
  sb.from("swiri_audit_events").select("*").eq("workspace_id",workspace.id).order("created_at",{ascending:false}).limit(100)
 ]);
-const take=(i)=>jobs[i].status==="fulfilled"?jobs[i].value:null;\nconst syncFailures=jobs.filter((j,i)=>j.status==="rejected"||(j.status==="fulfilled"&&j.value?.error)).length;lastSyncHealth={ok:syncFailures===0,failures:syncFailures,checkedAt:new Date().toISOString()};
+const take=(i)=>jobs[i].status==="fulfilled"?jobs[i].value:null;
+const syncFailures=jobs.filter((j,i)=>j.status==="rejected"||(j.status==="fulfilled"&&j.value?.error)).length;
+lastSyncHealth={ok:syncFailures===0,failures:syncFailures,checkedAt:new Date().toISOString()};
 if(take(0))dash=take(0);else log("Dashboard: "+jobs[0].reason.message,"t-crit");
 assets=take(1)||[];integrations=take(2)||[];detections=take(3)||[];rules=take(4)||[];playbooks=take(5)||[];runs=take(6)||[];qa=take(7)||[];
 const ar=take(8);audit=ar&&!ar.error?(ar.data||[]):[];
