@@ -99,7 +99,7 @@ async function validateRuleSet(workspaceId:string){
   const negativePayload=negateFixture(conditions||{});
   const negative=!ruleMatches(rule,{...positiveEvent,payload:negativePayload});
   const wrongType=!ruleMatches(rule,{...positiveEvent,event_type:"swiri.validation.wrong_event_type"});
-  const wrongSource=rule.source_pattern? !ruleMatches(rule,{...positiveEvent,source:"swiri-validation-unrelated-source"}):true;
+  const wrongSource=rule.source_pattern? !ruleMatches(rule,{...positiveEvent,source:""}):true;
   const candidates=realEvents.filter((event:any)=>event.event_type===rule.event_type&&(!rule.source_pattern||String(event.source||"").toLowerCase().includes(String(rule.source_pattern).toLowerCase())));
   const matched=candidates.filter((event:any)=>ruleMatches(rule,event));
   const sourceSet=[...new Set(candidates.map((e:any)=>String(e.source||"")))];
