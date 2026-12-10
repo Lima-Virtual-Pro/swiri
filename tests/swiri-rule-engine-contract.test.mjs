@@ -30,8 +30,8 @@ function matches(rule, event) {
 }
 function isSyntheticEvent(event) {
   const p = event?.payload || {};
-  return p.__swiri_test === true || p.swiri_test === true || p.synthetic === true ||
-    p.test_mode === true || p.evidence_class === "synthetic" ||
+  const marked = [p.__swiri_test,p.swiri_test,p.synthetic,p.test_mode,p.is_synthetic,p.test_event].some(v => v === true || v === 1 || String(v).toLowerCase() === "true" || v === "1");
+  return marked || ["synthetic","test","fixture"].includes(String(p.evidence_class || "").toLowerCase()) ||
     String(event?.source || "").toLowerCase().startsWith("swiri-test:");
 }
 const rules = [
@@ -66,6 +66,8 @@ test("synthetic fixtures are excluded from real evidence coverage", () => {
   assert.equal(isSyntheticEvent({source:"swiri-test:rule",payload:{}}),true);
   assert.equal(isSyntheticEvent({source:"generic-webhook",payload:{synthetic:true}}),true);
   assert.equal(isSyntheticEvent({source:"generic-webhook",payload:{evidence_class:"synthetic"}}),true);
+  assert.equal(isSyntheticEvent({source:"generic-webhook",payload:{is_synthetic:"true"}}),true);
+  assert.equal(isSyntheticEvent({source:"generic-webhook",payload:{test_event:1}}),true);
   assert.equal(isSyntheticEvent({source:"generic-webhook",payload:{event_name:"push",actor:"real-user"}}),false);
 });
 test("empty or vacuous rule conditions are rejected", () => {
