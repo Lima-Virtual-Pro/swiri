@@ -24,11 +24,17 @@ Os playbooks do SWIRI permanecem em **modo manual**. A plataforma registra propo
 - Repetições da mesma solicitação, com a mesma chave, workspace, playbook, incidente e proponente, retornam a proposta original sem criar nova execução.
 - Reutilizar a mesma chave para conteúdo ou proponente diferente retorna conflito HTTP 409. A restrição no banco também protege contra requisições concorrentes.
 
+## QA automatizado
+
+A suíte `tests/test_swiri_ops_contract.py` verifica os contratos documentais e as migrações de governança/idempotência/contador. Ela é executada pelo workflow de QA do Collector, que descobre os testes Python em `tests/`.
+
+**Limite importante:** esses testes são verificações estáticas de contrato. Não simulam JWT, não chamam a Edge Function e não comprovam isolamento real entre workspaces. Testes autenticados e concorrentes exigem ambiente de staging isolado, usuários de teste e dados descartáveis.
+
 ## Limites e homologação pendente
 
 Este controle não substitui teste de isolamento com contas reais, revisão independente de segurança ou teste de recuperação de backup. Não há executor de comandos habilitado. Antes de qualquer automação futura, será necessário projeto separado de executor com catálogo fechado de ações, validação de parâmetros, idempotência persistente para cada ação, limites de escopo, trilha de auditoria, aprovação independente e mecanismo de interrupção.
 
 ## Versão
 
-- Edge Function: `swiri-ops` v2.
-- Alteração: bloqueio de autoaprovação/autorrejeição.
+- Edge Function: `swiri-ops` v3 (JWT obrigatório).
+- Alterações: bloqueio de autoaprovação/autorrejeição e idempotência por workspace.
