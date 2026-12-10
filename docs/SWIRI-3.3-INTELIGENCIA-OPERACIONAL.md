@@ -1,7 +1,7 @@
 # SWIRI 3.3 — Inteligência Operacional
 
 ## Implementado
-- Nova Edge Function autenticada `swiri-intelligence` (JWT obrigatório), versão ativa 3.
+- Nova Edge Function autenticada `swiri-intelligence` (JWT obrigatório), versão ativa 4.
 - Ação `analyze_behavior`: baseline por ator pseudonimizado + origem + tipo; janela histórica de até 7 dias; mediana e MAD; aquecimento com mínimo de 30 eventos atribuíveis; score 0–100 explicável; persistência idempotente da observação.
 - Ação `simulate_impact`: simulação de indisponibilidade hipotética; percorre dependentes transitivos até profundidade 8; detecta ciclos; calcula score ponderado por criticidade, exposição, confiança e peso; somente leitura.
 - Interface `Inteligência 3.3`: métricas persistidas, seleção de evento, análise manual, seleção de ativo, simulação, tabela de impacto e formulário de dependências.
