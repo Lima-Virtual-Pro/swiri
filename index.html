@@ -876,11 +876,11 @@ async function runAllEngines(){
     try{
      const s=await getSession();
      if(!s?.access_token)throw Error("Sessão expirada.");
+     try{const bi=await intelligenceRequest({action:"analyze_behavior",event_id:ev.id});metrics.behavior++;if(["review_recommended","high_deviation"].includes(bi.result.classification))metrics.behaviorReviews++;}catch(behaviorError){metrics.behaviorErrors++;log("UEBA Lite indisponível no evento "+String(ev.id).slice(0,8)+": "+behaviorError.message,"t-warn");}
      const response=await fetch(URL+"/functions/v1/swiri-analyze",{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+s.access_token,"Content-Type":"application/json"},body:JSON.stringify({workspace_id:workspace.id,event_id:ev.id})});
      const result=await response.json().catch(()=>({error:"Resposta inválida"}));
      if(!response.ok||result.ok!==true)throw Error(result.error||"HTTP "+response.status);
      analyzed++;
-     try{const bi=await intelligenceRequest({action:"analyze_behavior",event_id:ev.id});metrics.behavior++;if(["review_recommended","high_deviation"].includes(bi.result.classification))metrics.behaviorReviews++;}catch(behaviorError){metrics.behaviorErrors++;log("UEBA Lite indisponível no evento "+String(ev.id).slice(0,8)+": "+behaviorError.message,"t-warn");}
      metrics.rules+=Number(result.evaluated_rules||0);
      const created=Array.isArray(result.detections)?result.detections.length:Number(result.matches_created||0);
      metrics.created+=created;
