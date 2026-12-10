@@ -157,7 +157,8 @@ async function validateRuleSet(workspaceId:string){
   const applicable=(rules||[]).filter((rule:any)=>rule.event_type===event.event_type&&(!rule.source_pattern||String(event.source||"").toLowerCase().includes(String(rule.source_pattern).toLowerCase())));
   if(applicable.some((rule:any)=>ruleMatches(rule,event)))g.matched++;
  }
- for(const g of grouped.values())g.classification=g.routine_count===g.count&&g.routine_count>0?"routine_operational":g.routine_count>0?"mixed":"unclassified";\n const invalid=ruleResults.filter((x:any)=>!x.valid_definition||x.fixture_tests.passed!==4);
+ for(const g of grouped.values())g.classification=g.routine_count===g.count&&g.routine_count>0?"routine_operational":g.routine_count>0?"mixed":"unclassified";
+ const invalid=ruleResults.filter((x:any)=>!x.valid_definition||x.fixture_tests.passed!==4);
  const allFixtureTests=ruleResults.reduce((n:number,x:any)=>n+x.fixture_tests.total,0)+genericFixtures.length;
  const passedFixtureTests=ruleResults.reduce((n:number,x:any)=>n+x.fixture_tests.passed,0)+genericFixtures.filter(x=>x.passed).length;
  const actorCount=new Set(realEvents.map((e:any)=>String(e.payload?.actor||e.payload?.user_id||e.payload?.username||e.payload?.email||e.payload?.service_account||"").trim()).filter(Boolean)).size;
