@@ -3,14 +3,36 @@ import assert from "node:assert/strict";
 
 function contains(actual, expected) {
   if (expected === null || typeof expected !== "object") return actual === expected;
-  if (Array.isArray(expected)) return Array.isArray(actual) && expected.every((v, i) => contains(actual[i], expected[i]));
+  if (Array.isArray(expected)) return Array.isArray(actual) && expected.every((v, i) => contains(actual[i], v));
   if (!actual || typeof actual !== "object" || Array.isArray(actual)) return false;
   return Object.entries(expected).every(([k, v]) => Object.hasOwn(actual, k) && contains(actual[k], v));
 }
+function isMeaningfulCondition(value) {
+  if (value === null || ["string", "number", "boolean"].includes(typeof value)) return true;
+  if (Array.isArray(value)) return value.length > 0 && value.every(isMeaningfulCondition);
+  if (typeof value === "object") return Object.keys(value).length > 0 && Object.values(value).every(isMeaningfulCondition);
+  return false;
+}
+function negateFixture(expected) {
+  if (Array.isArray(expected)) return ["__swiri_negative_fixture__"];
+  if (expected && typeof expected === "object") {
+    const out = {...expected}, key = Object.keys(out)[0];
+    if (key === undefined) return {__swiri_negative_fixture__: true};
+    out[key] = negateFixture(out[key]);
+    return out;
+  }
+  return "__swiri_negative_fixture__";
+}
 function matches(rule, event) {
   return event.event_type === rule.event_type &&
-    (!rule.source_pattern || String(event.source).toLowerCase().includes(rule.source_pattern.toLowerCase())) &&
+    (!rule.source_pattern || String(event.source || "").toLowerCase().includes(rule.source_pattern.toLowerCase())) &&
     contains(event.payload || {}, rule.match_conditions || {});
+}
+function isSyntheticEvent(event) {
+  const p = event?.payload || {};
+  return p.__swiri_test === true || p.swiri_test === true || p.synthetic === true ||
+    p.test_mode === true || p.evidence_class === "synthetic" ||
+    String(event?.source || "").toLowerCase().startsWith("swiri-test:");
 }
 const rules = [
   ["ai-prompt-injection","ai.prompt_injection",null,{risk_indicator:"suspicious"}],
@@ -26,32 +48,33 @@ const rules = [
   ["software-supply-chain","supply_chain.package_alert",null,{risk_indicator:"suspicious"}]
 ].map(([rule_key,event_type,source_pattern,match_conditions])=>({rule_key,event_type,source_pattern,match_conditions}));
 
-test("all 11 configured rule fixtures match their positive case", () => {
+test("all 11 configured rules pass positive and negative fixtures", () => {
   for (const rule of rules) {
-    const source = rule.source_pattern || "synthetic-source";
-    const event = {event_type:rule.event_type,source,payload:rule.match_conditions};
-    assert.equal(matches(rule,event),true,rule.rule_key);
-  }
-});
-test("all 11 configured rule fixtures reject a negative case", () => {
-  for (const rule of rules) {
-    const payload = {...rule.match_conditions};
-    const key = Object.keys(payload)[0];
-    payload[key] = "__not_a_security_signal__";
-    const event = {event_type:rule.event_type,source:rule.source_pattern || "synthetic-source",payload};
-    assert.equal(matches(rule,event),false,rule.rule_key);
+    const event = {event_type:rule.event_type,source:rule.source_pattern || "synthetic-source",payload:rule.match_conditions};
+    assert.equal(isMeaningfulCondition(rule.match_conditions),true,rule.rule_key+" meaningful condition");
+    assert.equal(matches(rule,event),true,rule.rule_key+" positive");
+    assert.equal(matches(rule,{...event,payload:negateFixture(rule.match_conditions)}),false,rule.rule_key+" negative");
+    assert.equal(matches(rule,{...event,event_type:"wrong.event.type"}),false,rule.rule_key+" event type");
+    if (rule.source_pattern) assert.equal(matches(rule,{...event,source:"unrelated-source"}),false,rule.rule_key+" source");
   }
 });
 test("ordinary GitHub push does not trigger security-specific rules", () => {
   const event = {event_type:"github.repository.activity",source:"generic-webhook",payload:{event_name:"push",action:"push",actor:"fixture"}};
   assert.equal(rules.filter(r=>matches(r,event)).length,0);
 });
-test("wrong event type and wrong source are rejected", () => {
-  const rule = rules.find(r=>r.rule_key==="github-secret-scanning-alert");
-  assert.equal(matches(rule,{event_type:"cloud.credential_use",source:"generic-webhook",payload:{event_name:"secret_scanning_alert"}}),false);
-  assert.equal(matches(rule,{event_type:"github.repository.activity",source:"other-source",payload:{event_name:"secret_scanning_alert"}}),false);
+test("synthetic fixtures are excluded from real evidence coverage", () => {
+  assert.equal(isSyntheticEvent({source:"swiri-test:rule",payload:{}}),true);
+  assert.equal(isSyntheticEvent({source:"generic-webhook",payload:{synthetic:true}}),true);
+  assert.equal(isSyntheticEvent({source:"generic-webhook",payload:{evidence_class:"synthetic"}}),true);
+  assert.equal(isSyntheticEvent({source:"generic-webhook",payload:{event_name:"push",actor:"real-user"}}),false);
 });
-test("nested matching requires all expected keys and values", () => {
+test("empty or vacuous rule conditions are rejected", () => {
+  assert.equal(isMeaningfulCondition({}),false);
+  assert.equal(isMeaningfulCondition({signal:[]}),false);
+  assert.equal(isMeaningfulCondition({security:{}}),false);
+  assert.equal(isMeaningfulCondition({security:{state:"alert"}}),true);
+});
+test("nested matching requires expected keys and values", () => {
   assert.equal(contains({security:{state:"alert",actor:"bot"}},{security:{state:"alert"}}),true);
   assert.equal(contains({security:{state:"ok",actor:"bot"}},{security:{state:"alert"}}),false);
   assert.equal(contains({security:null},{security:{state:"alert"}}),false);
