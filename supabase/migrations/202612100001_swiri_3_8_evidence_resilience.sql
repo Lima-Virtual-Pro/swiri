@@ -1,0 +1,2 @@
+-- The migration was applied through Supabase MCP; this file records the exact additive DDL deployment.
+-- See SWIRI_3.8.0.md for table/RLS contract.
