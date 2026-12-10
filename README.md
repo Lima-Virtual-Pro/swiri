@@ -11,7 +11,7 @@ Plataforma web de operações de segurança cibernética da Lima Virtual. O SWIR
 
 - [Termos de Uso](termos.html)
 - [Política de Privacidade](privacidade.html)
-- [Relatório de auditoria técnica e pendências](AUDITORIA_TECNICA_E_COMERCIAL.md)
+- [Relatório de auditoria técnica e pendências](AUDITORIA_TECNICA_E_COMERCIAL.md)\n- [Runbook de backup e recuperação](docs/BACKUP_RECOVERY_RUNBOOK.md)
 
 Os documentos são informativos e devem ser conferidos contra a identidade jurídica do fornecedor, os contratos dos provedores, os fluxos reais de dados e o modelo comercial antes da contratação.
 
