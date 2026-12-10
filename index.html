@@ -676,7 +676,7 @@ const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const dt=v=>v?new Date(v).toLocaleString("pt-BR"):"—";
 const sev=v=>({critical:"Crítica",high:"Alta",medium:"Média",low:"Baixa"}[v]||v||"—");
 let session=null,user=null,workspace=null,workspaces=[],dash={incidents:[],actions:[],telemetry:[],totals:{}};
-let assets=[],integrations=[],detections=[],rules=[],playbooks=[],runs=[],audit=[],qa=[],dependencies=[];
+let assets=[],integrations=[],detections=[],rules=[],playbooks=[],runs=[],audit=[],qa=[],dependencies=[],behaviorProfiles=[],behaviorObservations=[];
 let lastSyncHealth={ok:false,failures:0,checkedAt:null};
 function notice(msg,type="info"){const n=document.createElement("div");n.className="toast "+type;n.textContent=msg;$("#toastWrap").appendChild(n);setTimeout(()=>n.remove(),4000);}
 function status(msg,ok=false){$("#connectionStatus").textContent=(ok?"● ":"◌ ")+msg;$("#connectionStatus").style.color=ok?"var(--success)":"var(--alert)";}
@@ -720,7 +720,7 @@ let bootPromise=null;async function boot(){if(bootPromise)return bootPromise;boo
  workspace=workspaces.find(x=>x.id===workspace?.id)||workspaces[0];$("#workspaceSelect").innerHTML=workspaces.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");$("#workspaceSelect").value=workspace.id;$("#workspaceSelect").disabled=false;await load();authClose();
  }catch(e){status("Falha de inicialização");notice(e?.message||String(e),"danger");log(e?.stack||e?.message||String(e),"t-crit");}finally{bootPromise=null;}})();return bootPromise;}
 async function load(){if(!workspace)return;status("Sincronizando…");const jobs=await Promise.allSettled([
- api("dashboard?workspace_id="+encodeURIComponent(workspace.id)),query("swiri_assets"),query("swiri_integrations"),query("swiri_detections"),query("swiri_detection_rules"),query("swiri_playbooks"),query("swiri_playbook_runs"),query("swiri_qa_runs"),query("swiri_asset_dependencies"),
+ api("dashboard?workspace_id="+encodeURIComponent(workspace.id)),query("swiri_assets"),query("swiri_integrations"),query("swiri_detections"),query("swiri_detection_rules"),query("swiri_playbooks"),query("swiri_playbook_runs"),query("swiri_qa_runs"),query("swiri_asset_dependencies"),sb.from("swiri_behavior_profiles").select("id,baseline_status").eq("workspace_id",workspace.id).limit(1000),sb.from("swiri_behavior_observations").select("id,anomaly_score").eq("workspace_id",workspace.id).limit(1000),
  sb.from("swiri_audit_events").select("*").eq("workspace_id",workspace.id).order("created_at",{ascending:false}).limit(100)
 ]);
 const take=(i)=>jobs[i].status==="fulfilled"?jobs[i].value:null;
@@ -728,7 +728,7 @@ const syncFailures=jobs.filter((j,i)=>j.status==="rejected"||(j.status==="fulfil
 lastSyncHealth={ok:syncFailures===0,failures:syncFailures,checkedAt:new Date().toISOString()};
 if(take(0))dash=take(0);else log("Dashboard: "+jobs[0].reason.message,"t-crit");
 assets=take(1)||[];integrations=take(2)||[];detections=take(3)||[];rules=take(4)||[];playbooks=take(5)||[];runs=take(6)||[];qa=take(7)||[];
-dependencies=take(8)||[];const ar=take(9);audit=ar&&!ar.error?(ar.data||[]):[];
+dependencies=take(8)||[];const bp=take(9);behaviorProfiles=bp&&!bp.error?(bp.data||[]):[];const bo=take(10);behaviorObservations=bo&&!bo.error?(bo.data||[]):[];const ar=take(11);audit=ar&&!ar.error?(ar.data||[]):[];
 render();status(syncFailures===0?"Backend conectado":"Sincronização parcial",syncFailures===0);log("Sincronizados "+dash.incidents.length+" incidentes, "+dash.telemetry.length+" eventos e "+detections.length+" detecções; falhas de consulta: "+syncFailures+".",syncFailures===0?"t-ok":"t-warn");}
 function render(){renderDash();renderIncidents();renderApprovals();renderEngines();renderAudit();renderIntegrations();renderAssets();renderDetections();renderRules();renderPlaybooks();renderQa();renderHealth();renderReports();renderIntelligenceSelectors();}
 function renderDash(){const inc=dash.incidents||[],act=dash.actions||[];$("#mActive").textContent=dash.totals?.active_incidents??inc.filter(x=>!["resolved","closed"].includes(x.status)).length;$("#mPending").textContent=act.filter(x=>x.status==="proposed").length+runs.filter(x=>x.status==="proposed").length;$("#mAuto").textContent="0";const c=detections.map(x=>Number(x.confidence));$("#mConf").textContent=c.length?(c.reduce((a,b)=>a+b,0)/c.length).toFixed(2):"—";const counts={critical:0,high:0,medium:0,low:0};inc.filter(x=>!["resolved","closed"].includes(x.status)).forEach(x=>counts[x.severity]++);const total=Math.max(1,Object.values(counts).reduce((a,b)=>a+b,0));$("#severityDistribution").innerHTML=Object.entries(counts).map(([k,v])=>'<div><div class="engine-stat"><span>'+sev(k)+'</span><span>'+v+'</span></div><div class="progress"><div style="width:'+(v/total*100)+'%;background:'+(k==="critical"?"var(--critical)":k==="high"?"var(--alert)":k==="medium"?"#d4a72c":"var(--success)")+'"></div></div></div>').join("");}
@@ -944,7 +944,7 @@ $("#intelAnalyzeBtn").onclick=async()=>{
  b.disabled=true;$("#intelBehaviorResult").textContent="Analisando baseline e desvio…";
  try{const r=await intelligenceRequest({action:"analyze_behavior",event_id:eventId});const x=r.result;
  $("#intelBehaviorResult").innerHTML='<div data-observation="1"><b>Classificação:</b> '+esc(x.classification)+'</div><div><b>Score de anomalia:</b> '+esc(x.anomaly_score)+'/100</div><div><b>Baseline:</b> '+esc(x.baseline_status)+' · '+esc(x.historical_events)+' eventos históricos</div><div><b>Frequência:</b> '+esc(x.events_current_10m)+' atual · mediana '+esc(x.median_10m)+' / 10 min</div><ul>'+x.reasons.map(v=>'<li>'+esc(v)+'</li>').join("")+'</ul><small>Ator pseudonimizado: '+esc(x.actor_ref)+' · '+esc(x.training_policy)+'</small>';
- $("#intelEvents").textContent=String(Number($("#intelEvents").textContent||0)+1);if(x.baseline_status==="active")$("#intelBaselines").textContent=String(Number($("#intelBaselines").textContent||0)+1);if(x.classification==="review_recommended"||x.classification==="high_deviation")$("#intelReviews").textContent=String(Number($("#intelReviews").textContent||0)+1);
+ $("#intelEvents").textContent=String((Number($("#intelEvents").textContent)||0)+1);if(x.baseline_status==="active")$("#intelBaselines").textContent=String((Number($("#intelBaselines").textContent)||0)+1);if(x.classification==="review_recommended"||x.classification==="high_deviation")$("#intelReviews").textContent=String((Number($("#intelReviews").textContent)||0)+1);
  log("UEBA Lite: "+x.classification+" · score "+x.anomaly_score+" · baseline "+x.baseline_status,"t-info");
  }catch(e){$("#intelBehaviorResult").textContent="Falha: "+e.message;notice(e.message,"danger");}finally{b.disabled=false;}
 };
