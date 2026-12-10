@@ -1,0 +1,37 @@
+name: SWIRI SBOM
+
+on:
+  push:
+    branches: [portfoliolimavirtual]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  generate-sbom:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Generate CycloneDX SBOM
+        uses: anchore/sbom-action@v0
+        with:
+          path: .
+          format: cyclonedx-json
+          output-file: swiri-sbom.cdx.json
+          artifact-name: swiri-sbom-cyclonedx
+          upload-artifact: true
+      - name: Validate SBOM artifact
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          p = Path("swiri-sbom.cdx.json")
+          if not p.exists() or p.stat().st_size == 0:
+              raise SystemExit("SBOM ausente ou vazio")
+          data = json.loads(p.read_text(encoding="utf-8"))
+          if data.get("bomFormat") != "CycloneDX":
+              raise SystemExit("Formato SBOM inesperado")
+          print("SBOM CycloneDX válido; componentes:", len(data.get("components", [])))
+          PY
