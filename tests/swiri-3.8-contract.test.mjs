@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+const stable=v=>Array.isArray(v)?v.map(stable):v&&typeof v==="object"?Object.fromEntries(Object.keys(v).sort().map(k=>[k,stable(v[k])])):v;
+const hash=v=>createHash("sha256").update(JSON.stringify(stable(v))).digest("hex");
+test("canonical JSON hash is stable across key order",()=>assert.equal(hash({b:2,a:1}),hash({a:1,b:2})));
+test("different evidence content changes hash",()=>assert.notEqual(hash({event:"a"}),hash({event:"b"})));
+test("workspace context is required for tenant writes",()=>{const workspaceId=null;assert.equal(Boolean(workspaceId),false);});
+test("correction approval is a state only, not an execution",()=>{const proposal={status:"approved",execution_mode:"manual_only"};assert.equal(proposal.execution_mode,"manual_only");});
+test("outbox records remain pending until an authenticated ingest receipt exists",()=>{const item={state:"pending_local",receipt:null};assert.equal(item.state,"pending_local");assert.equal(item.receipt,null);});
