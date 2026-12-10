@@ -67,15 +67,26 @@ Deno.serve(async (req:Request) => {
       "Pergunta do operador:", message
     ].join("\n\n");
     const model="gemini-3.8-flash";
-    const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent",{
-      method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":geminiKey},
-      body:JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:{temperature:0.2,maxOutputTokens:1200}})
-    });
+    let response:Response;
+    try {
+      response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent",{
+        method:"POST",
+        headers:{"Content-Type":"application/json","x-goog-api-key":geminiKey},
+        body:JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:{temperature:0.2,maxOutputTokens:700}}),
+        signal:AbortSignal.timeout(25000)
+      });
+    } catch(error) {
+      const timedOut=(error as Error)?.name==="TimeoutError" || (error as Error)?.name==="AbortError";
+      console.error("swiri-assistant provider request failed", {model,kind:timedOut?"timeout":"network",message:clean((error as Error)?.message,160)});
+      return json(timedOut?504:502,{ok:false,error:timedOut?"O Gemini excedeu o limite de 25 segundos. Tente novamente em instantes.":"Não foi possível conectar ao provedor Gemini.",code:timedOut?"GEMINI_TIMEOUT":"GEMINI_NETWORK",model});
+    }
     const payload=await response.json().catch(()=>({}));
     if(!response.ok) {
       const status=response.status;
-      const safeDetail=status===404?"Modelo Gemini não encontrado.":status===401||status===403?"A chave Gemini foi recusada ou não tem permissão.":status===429?"Limite de uso do Gemini atingido.":"O provedor Gemini não concluiu a solicitação.";
-      return json(502,{ok:false,error:safeDetail,provider_status:status,provider_error:clean(payload?.error?.message,240),model});
+      const providerMessage=clean(payload?.error?.message,240);
+      const safeDetail=status===404?"Modelo Gemini não encontrado.":status===401||status===403?"A chave Gemini foi recusada ou não tem permissão.":status===429?"Limite de uso do Gemini atingido.":status===503?"Gemini temporariamente indisponível por capacidade.": "O provedor Gemini não concluiu a solicitação.";
+      console.error("swiri-assistant Gemini response", {model,status,providerMessage});
+      return json(status===429?429:status===503?503:502,{ok:false,error:safeDetail,provider_status:status,provider_error:providerMessage,model});
     }
     const answer=(payload?.candidates?.[0]?.content?.parts||[]).map((p:any)=>p.text||"").join("\n").trim();
     if(!answer) return json(502,{ok:false,error:"Gemini não retornou conteúdo utilizável."});
