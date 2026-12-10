@@ -28,9 +28,8 @@
 | Relatórios operacionais | Implementação inicial | Exportação JSON/CSV e impressão/PDF a partir dos dados carregados; validar limites de histórico e testes com volume real |
 | System Health | Primeira camada implementada | Sondas server-side, histórico, alertas, métricas e SLOs |
 | Trust Center | Documentação inicial | Publicação, revisão jurídica/técnica e atualização contínua |
-| System Health | Primeira camada implementada | Sondas server-side, histórico, alertas, métricas e SLOs |
-| Trust Center | Documentação inicial | Publicação, revisão jurídica/técnica e atualização contínua |
-| SBOM | Implementação adicionada | Workflow gera SBOM CycloneDX e publica artefato por execução; validar conteúdo e retenção por release |\n| Varredura de vulnerabilidades | Scanner automatizado adicionado | Trivy em push, PR, agenda semanal e execução manual; exigir HIGH/CRITICAL corrigíveis; validar resultados e tratar falsos positivos |
+| SBOM | Implementado; execução validada | Workflow gera SBOM CycloneDX e publica artefato por execução; validar conteúdo e retenção por release |
+| Varredura de vulnerabilidades | Implementado; execução validada | Trivy em push, PR, agenda semanal e execução manual; HIGH/CRITICAL corrigíveis bloqueiam o job; revisar relatórios periodicamente |
 | Backup e recuperação | Runbook documentado; validação operacional pendente | Backup real, restauração em staging isolado, RPO/RTO medidos e evidência revisada |
 | Pentest | Pendente | Relatório independente, correções e reteste |
 | LGPD e contratos | Parcial | Inventário de dados, retenção, DPA, subprocessadores e canal de titulares |
