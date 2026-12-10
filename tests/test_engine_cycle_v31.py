@@ -22,10 +22,12 @@ class EngineCycleV31ContractTests(unittest.TestCase):
     def test_scoring_count_comes_from_loaded_persisted_detections(self):
         self.assertIn('setEngine("scoring","done",detections.length', self.html)
 
-    def test_ueba_and_digital_twin_are_not_misrepresented(self):
-        self.assertIn('setEngine("ueba","context"', self.html)
-        self.assertIn("baseline UEBA contínuo pendente", self.html)
-        self.assertIn("sem simulação", self.html.lower())
+    def test_ueba_lite_and_graph_simulation_are_not_overstated(self):
+        self.assertIn('setEngine("ueba",metrics.behaviorErrors?"failed":"done"', self.html)
+        self.assertIn("UEBA Lite Adaptativo", self.html)
+        self.assertIn("Digital Twin Graph", self.html)
+        self.assertIn("simulação hipotética", self.html.lower())
+        self.assertIn("Nenhum ativo, incidente ou playbook foi alterado", (ROOT / "docs/SWIRI-3.3-INTELIGENCIA-OPERACIONAL.md").read_text(encoding="utf-8"))
 
     def test_mobile_engine_layout_prevents_page_level_horizontal_overflow(self):
         self.assertIn(".engine-diagnostics .grid{grid-template-columns:repeat(2,minmax(0,1fr))}", self.html)
