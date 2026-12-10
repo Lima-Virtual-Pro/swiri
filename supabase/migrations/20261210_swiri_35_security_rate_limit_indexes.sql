@@ -48,6 +48,7 @@ revoke all on function public.swiri_register_public_access(uuid) from public,ano
 grant execute on function public.swiri_register_public_access(uuid) to service_role;
 
 create index if not exists swiri_asset_dependencies_target_idx on public.swiri_asset_dependencies(target_asset_id);
+create index if not exists swiri_asset_dependencies_source_fk_idx on public.swiri_asset_dependencies(source_asset_id);
 create index if not exists swiri_behavior_observations_event_idx on public.swiri_behavior_observations(telemetry_event_id);
 comment on table public.swiri_public_rate_limits is 'Internal per-IP rate limit for public SWIRI access counter; service_role only.';
 comment on function public.swiri_public_counter_consume(text,integer) is 'Atomic one-minute rate limit for the public access counter; service_role only.';
