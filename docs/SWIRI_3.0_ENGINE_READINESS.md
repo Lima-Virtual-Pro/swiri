@@ -1,48 +1,42 @@
-# SWIRI 3.0 — Estado dos motores e critérios de homologação
+# SWIRI 3.1 — Intelligence & Detection Validation
 
-Atualizado em 10/12/2026. Este documento descreve o comportamento efetivamente implementado no ciclo de motores da interface, não uma certificação de prontidão de produção.
+Atualizado em 10/12/2026. Esta versão melhora a rastreabilidade do ciclo analítico e a apresentação móvel. Não representa certificação de segurança nem homologação de produção.
 
-## Escopo entregue
+## Entregas
 
-A tela de Motores de Inteligência agora usa seis estágios com estados derivados da execução e dos dados consultados. Os contadores e percentuais são atualizados durante a execução; não há números fixos de processamento.
+- Painel de diagnóstico apresenta eventos consultados, avaliações de regras, detecções novas e falhas retornadas pelo ciclo.
+- Cada resposta de `swiri-analyze` é validada; respostas inválidas e erros são contabilizados como falhas.
+- A tela distingue detecções novas retornadas pelo analisador de detecções carregadas após a sincronização.
+- Scoring exibe a quantidade de detecções efetivamente carregadas, não a quantidade de eventos analisados.
+- A análise heurística informa quantas regras foram avaliadas conforme o campo `evaluated_rules` retornado pelo backend.
+- Ajustes de CSS reduzem overflow horizontal no layout dos motores e dos indicadores em dispositivos móveis.
 
-| Motor | Comportamento implementado | Limite atual |
-|---|---|---|
-| Correlação de Eventos | Consulta até 100 eventos recentes do workspace e agrupa por origem e tipo. | Agrupamento exploratório; ainda não correlaciona cadeia de ataque, identidade ou janela temporal avançada. |
-| Análise Heurística | Envia cada evento consultado para a Edge Function `swiri-analyze`, que aplica regras habilitadas e persiste detecções. | Limitada às regras determinísticas e aos eventos selecionados; sem inferência probabilística. |
-| UEBA | Aparece como indisponível no ciclo. | Baselines por identidade/ativo e detecção de desvio ainda não implementados. |
-| Scoring de Risco e Confiança | Atualiza a tela após a sincronização e contabiliza detecções persistidas com score determinístico. | Não recalibra nem valida estatisticamente o score. |
-| Playbooks Governados | Consulta playbooks e execuções/propostas registradas. | Proposição e aprovação humanas; não executa comandos externos. |
-| Contexto de Impacto / Digital Twin | Consulta o inventário de ativos do workspace. | Não simula dependências, raio de impacto ou topologia; Digital Twin ainda não implementado. |
+## Como interpretar os indicadores
 
-## Semântica dos estados
+- **Eventos consultados:** até 100 eventos mais recentes do workspace.
+- **Regras avaliadas:** soma de `evaluated_rules` nas respostas do analisador; não é número de regras únicas.
+- **Detecções novas:** linhas novas devolvidas em `detections`/ `matches_created` pelo analisador. Repetições idempotentes não devem ser interpretadas como novas detecções.
+- **Falhas:** eventos cuja chamada falhou, expirou ou retornou resposta não aceita.
+- **Detecções carregadas:** registros visíveis na consulta de detecções após a sincronização. Não equivale a todo o histórico se a consulta da aplicação for limitada.
 
-- **aguardando:** estágio ainda não executado nesta sessão.
-- **executando:** processamento em andamento.
-- **concluído:** a operação descrita para aquele estágio terminou.
-- **indisponível:** requisito técnico ausente; não houve execução.
-- **contexto parcial:** dados consultados, sem execução de automação/simulação.
-- **falhou:** houve erro no processamento.
+## Limites conhecidos
 
-O botão Reiniciar motores limpa somente os indicadores locais da interface. Não remove telemetria, detecções, auditoria, propostas ou outros dados do Supabase.
+1. O endpoint atual `swiri-analyze` v2 retorna `evaluated_rules`, `matches_created` e as linhas novas em `detections`. Não retorna uma contagem de correspondências já existentes; por isso a interface não inventa esse número.
+2. Um evento pode ter zero regras aplicáveis por falta de regra habilitada para seu `event_type`, ou por ausência de correspondência de `source_pattern`/ `match_conditions`.
+3. A análise continua determinística e baseada nas regras cadastradas.
+4. UEBA continua indisponível até existir baseline comportamental e validação.
+5. Digital Twin continua parcial: o ciclo consulta ativos, mas não calcula grafo de dependências nem raio de impacto.
+6. Playbooks continuam sujeitos a aprovação humana e sem execução de comandos externos.
+7. O ciclo é manual e limitado a 100 eventos por execução; não é monitoramento contínuo.
+8. A validação estática não substitui teste autenticado ponta a ponta em workspace de staging.
 
-## Segurança e limites
+## Homologação recomendada
 
-- A análise continua exigindo sessão autenticada e permissão no workspace.
-- O ciclo usa a Edge Function existente `swiri-analyze`; não expõe a chave service-role no navegador.
-- A consulta é limitada aos 100 eventos mais recentes para evitar processamento ilimitado em uma única interação.
-- Playbooks permanecem em modo manual. Aprovação não equivale à execução.
-- UEBA e Digital Twin não devem ser apresentados comercialmente como recursos operacionais até implementação e homologação.
-- A interface não substitui monitoramento contínuo: o ciclo é iniciado pelo operador e processa o conjunto consultado naquele momento.
+- Comparar amostra de eventos com regras habilitadas para cada tipo.
+- Conferir IDs retornados em `detections` contra a tabela `swiri_detections`.
+- Executar novamente a mesma amostra para verificar idempotência: não deve criar duplicatas.
+- Confirmar que `evaluated_rules=0` é explicado por ausência de regras compatíveis, não por falha silenciosa.
+- Testar no celular em larguras de 360–430 px e em desktop.
+- Manter os testes de isolamento multi-workspace em staging separado.
 
-## Homologação pendente
-
-1. Testes ponta a ponta em workspace de staging com eventos controlados.
-2. Validar regras, deduplicação e resultados para cada tipo de evento suportado.
-3. Implementar baseline e avaliação UEBA com janela histórica, limiares e controle de falsos positivos.
-4. Modelar dependências de ativos e validar simulação de impacto antes de chamar o módulo de Digital Twin.
-5. Persistir histórico de cada execução do ciclo e métricas por motor.
-6. Avaliar fila/worker para execução em lote, retentativas, limites, observabilidade e execução recorrente.
-7. Homologar o Collector em hosts reais autorizados.
-
-**Status:** interface e orquestração parcial entregues; análise heurística e ingestão/análise já existentes são reutilizadas. A SWIRI 3.0 ainda não deve ser declarada como plataforma de seis motores plenamente operacionais ou como produto de resposta automática em produção.
+**Status:** melhorias de diagnóstico e responsividade implementadas no frontend; testes reais de integração, UEBA e Digital Twin permanecem pendentes.
