@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <title>SWIRI 3.5 — Security Web Intelligent Response Interface</title>
 <meta name="author" content="Nailson Lima">
-<meta name="swiri-build" content="2026.12.10.10">
+<meta name="swiri-build" content="2026.12.10.11">
 <meta name="description" content="SWIRI — Plataforma inteligente de resposta a incidentes de segurança cibernética. Copyright © 2026 Nailson Lima.">
 <style>
   :root{
@@ -1010,9 +1010,11 @@ $("#runQaBtn").onclick=async()=>{
    }
    try{
     const probe=await sb.from("swiri_integration_credentials").select("id",{head:true,count:"exact"}).limit(1);
-    const denied=Boolean(probe.error)||Number(probe.count||0)===0;
-    add("Isolamento de credenciais",denied,probe.error?"Acesso direto negado; credenciais permanecem no backend.":denied?"Nenhuma credencial exposta ao cliente.":"ATENÇÃO: credenciais retornaram ao cliente.");
-   }catch(error){add("Isolamento de credenciais",true,"Consulta direta bloqueada pelo banco.");}
+    const permissionDenied=Boolean(probe.error)&&(["42501","PGRST301","PGRST302"].includes(String(probe.error.code||""))||/permission denied|not authorized|row-level security/i.test(String(probe.error.message||"")));
+    const exposed=!probe.error&&Number(probe.count||0)>0;
+    const status=permissionDenied?true:exposed?false:null;
+    add("Isolamento de credenciais",status,permissionDenied?"Banco negou a leitura direta para a sessão autenticada.":exposed?"ALERTA: a sessão autenticada conseguiu ler registros de credenciais.":"Não conclusivo pelo navegador; confirmar privilégios e políticas no Supabase como administrador.");
+   }catch(error){add("Isolamento de credenciais",null,"Verificação pelo navegador inconclusiva; validar no painel administrativo do Supabase.");}
    const inactiveIntegrations=integrations.filter(x=>x.status!=="active");
    add("Integrações ativas",inactiveIntegrations.length===0?true:null,inactiveIntegrations.length+" integração(ões) não estão ativas; validar autorização e provisionamento.");
    const activeBaselines=behaviorProfiles.filter(x=>x.baseline_status==="active").length;
