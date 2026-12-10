@@ -65,6 +65,10 @@ O contador público não chama mais a função SECURITY DEFINER diretamente do n
 ### Índices de integridade/performance
 Foram adicionados índices nas chaves estrangeiras usadas pelo grafo de dependências e pela associação das observações UEBA aos eventos.
 
+### Semântica dos scores
+
+O score de risco é um índice determinístico de priorização (score-base da regra + contexto do ativo), não uma probabilidade de ataque. O campo numérico de confiança de novas detecções usa valor neutro provisório 0,5 e registra `confidence_status=uncalibrated` e a nota explicativa na evidência. Não interpretar esse campo como 50% de probabilidade. A calibração exige conjunto rotulado, métricas por fonte e validação independente.
+
 ### Critérios de homologação
 - Não declarar QA aprovado se houver qualquer bloqueio.
 - Não interpretar ausência de detecção como ausência de ameaça.
