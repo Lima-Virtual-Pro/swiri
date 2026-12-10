@@ -256,10 +256,24 @@ O SWIRI oferece um agente próprio piloto para Windows e Linux, independente de 
 - O agente não executa comandos remotos e não envia logs completos por padrão.
 - A versão atual é piloto técnico, sem fila local durável, serviço instalável ou homologação em hosts reais. Não declarar produção antes dos testes de campo.
 
-## Snapshot de implantação 3.6
+## SWIRI 3.6.1 — Stabilization & Evidence Remediation
+
+- Frontend build: `2026.12.10.14`.
+- `swiri-analyze`: version 10, active, JWT required.
+- Evidence engine: `SWIRI Evidence Validation 1.2`.
+- Rule diagnostics now distinguish: no matching event type, source-pattern mismatch, missing payload fields, value mismatch and observed match.
+- Per-rule diagnostics return field paths and counts only; event payload values, secrets and personal data are not exposed.
+- QA history records engine version and full read-only evidence result in `swiri_qa_runs.environment.evidence_validation`.
+- Report schema updated to 3.3 with counts for missing samples, source mismatches, missing fields and value mismatches.
+- Contract tests cover source mismatch, missing field, wrong value and observed match.
+- GitHub Actions runs the deterministic contract suite on changes and on demand.
+
+The evidence query remains read-only and scoped to the authenticated workspace. It does not modify detection rules, generate telemetry, change UEBA baselines or create Digital Twin dependencies. QA must remain blocked where real evidence is absent. A passing contract suite is not proof of detection effectiveness or production readiness.
+
+## Snapshot de implantação 3.6.1
 
 - Frontend: build `2026.12.10.13` no GitHub Pages.
-- `swiri-analyze`: versão 9, ativa, JWT obrigatório.
+- `swiri-analyze`: versão 10, ativa, JWT obrigatório.
 - `swiri-ingest`: versão 12, ativa; autenticação própria por credencial de integração.
 - `swiri-intelligence`: versão 5, ativa, JWT obrigatório.
 - `swiri-public`: versão 1, ativa; autenticação própria e limitação de requisições.
