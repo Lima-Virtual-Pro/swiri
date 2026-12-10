@@ -1,0 +1,76 @@
+# SWIRI — Matriz de prontidão técnica e comercial
+
+**Versão-base:** 10/12/2026  
+**Objetivo:** transformar a evolução do SWIRI em evidências verificáveis antes de ampliar a comercialização.
+
+## Critérios de status
+
+- **Implementado/observado:** há funcionalidade ou evidência observável no produto.
+- **Parcial/piloto:** existe implementação limitada, sem homologação completa.
+- **Pendente:** não há evidência suficiente para declarar concluído.
+- **Não aplicável:** fora do escopo atual.
+
+## Matriz
+
+| Frente | Estado inicial conhecido | Evidência exigida para conclusão |
+|---|---|---|
+| Dashboard e módulos operacionais | Implementado/observado | Testes funcionais por perfil e workspace |
+| Autenticação | Implementado/observado | Testes de sessão, recuperação, revogação e MFA quando aplicável |
+| Isolamento multi-workspace | Parcial / precisa auditoria | Testes negativos com usuários de workspaces distintos e revisão RLS |
+| Ingestão webhook | Implementado/observado | Teste autenticado, inválido, duplicado, rate limit e replay |
+| GitHub Actions telemetry | Implementado/observado | Execução real com URL em Actions Variables e token em Secrets; confirmação de evento persistido |
+| Collector | Piloto | Serviço/instalador, fila durável, assinatura, atualização, anti-tamper e matriz de SO homologada |
+| Motores de análise | Implementado/observado | Dataset de referência, falsos positivos/negativos, latência e reprodutibilidade |
+| Scoring | Determinístico | Explicabilidade, documentação de pesos e validação com dados rotulados |
+| Playbooks | Proposta e aprovação humana | Executor seguro, allowlist, aprovação, idempotência, timeout, rollback e evidência |
+| Auditoria | Implementado/observado | Verificação independente de cadeia, controles de acesso e retenção |
+| SWIRI Reports | Planejado | Relatórios executivos/técnicos, agendamento, histórico, exportação e integridade |
+| System Health | Primeira camada implementada | Sondas server-side, histórico, alertas, métricas e SLOs |
+| Trust Center | Documentação inicial | Publicação, revisão jurídica/técnica e atualização contínua |
+| SBOM e vulnerabilidades | Pendente | SBOM por release, scanner de dependências e política de correção |
+| Backup e recuperação | Pendente | Restauração ensaiada, RPO/RTO e evidência assinada |
+| Pentest | Pendente | Relatório independente, correções e reteste |
+| LGPD e contratos | Parcial | Inventário de dados, retenção, DPA, subprocessadores e canal de titulares |
+| Comercial e suporte | Pendente | Planos, limites, SLA, onboarding, suporte, pricing e contratos |
+
+## Portões de homologação
+
+### Gate A — Segurança mínima
+- Threat model aprovado.
+- Revisão RLS e isolamento multi-tenant.
+- Gestão de segredos e rotação.
+- SBOM e vulnerabilidades críticas tratadas.
+- Pentest e reteste.
+
+### Gate B — Confiabilidade operacional
+- Backup/restore demonstrado.
+- Monitoramento e alertas com histórico.
+- Testes de carga e limites.
+- Runbooks de incidentes e recuperação.
+
+### Gate C — Produto
+- Fluxo de ingestão até relatório testado de ponta a ponta.
+- Playbooks com execução controlada e sem efeitos colaterais não autorizados.
+- Relatórios executivos e técnicos consistentes.
+- Onboarding e documentação.
+
+### Gate D — Comercial
+- Pilotos com critérios de sucesso definidos.
+- Evidência de valor e depoimentos autorizados.
+- Planos, pricing, contrato, SLA e suporte.
+- Métricas reais de uso, retenção e receita.
+
+## Regras de comunicação
+
+Não usar expressões como “certificado”, “100% seguro”, “compatível com todos os sistemas”, “tempo real garantido” ou “pronto para produção” sem evidência adequada. Distinguir sempre recurso implementado, piloto, planejado e validado independentemente.
+
+## KPIs de produto e negócio
+
+- Fontes conectadas e fontes com último evento recente.
+- Eventos recebidos, analisados e rejeitados.
+- Latência ingestão-análise.
+- Detecções confirmadas, falsos positivos e falsos negativos.
+- Tempo de triagem e resposta.
+- Sucesso/falha de playbooks.
+- Disponibilidade e taxa de erro.
+- Clientes ativos, MRR/ARR, churn e margem bruta.
