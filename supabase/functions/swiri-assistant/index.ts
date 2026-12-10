@@ -101,7 +101,7 @@ Deno.serve(async(req:Request)=>{
       }
     }
     if(!finalAnswer){
-      const status=lastStatus===429?429:lastStatus===503?503:502;
+      const status=lastStatus===429?429:lastStatus===503?503:lastStatus===504?504:502;
       console.error("swiri-assistant provider failure",{attempts,lastStatus,providerMessage:lastProviderMessage});
       return json(status,{ok:false,error:status===429?"Limite de uso Gemini atingido. Aguarde antes de tentar novamente.":status===503?"Gemini temporariamente indisponível. Tente novamente mais tarde.":lastStatus===504?"Tempo de resposta do Gemini excedido nos modelos configurados.":"Não foi possível obter resposta do Gemini.",code:"GEMINI_UNAVAILABLE",attempts},origin);
     }
