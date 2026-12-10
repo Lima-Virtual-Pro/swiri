@@ -4,7 +4,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.95.0";
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info", "Access-Control-Allow-Methods": "POST, OPTIONS", "Content-Type": "application/json" };
 const json = (status:number, body:unknown) => new Response(JSON.stringify(body), { status, headers:cors });
 const clean = (v:unknown, max=500) => String(v ?? "").replace(/[\u0000-\u001f\u007f]/g," ").slice(0,max);
-const pick = (rows:any[], fields:string[]) => rows.map(row => Object.fromEntries(fields.filter(k => row?.[k] !== undefined && row?.[k] !== null).map(k => [k, typeof row[k] === "string" ? clean(row[k],350) : row[k]]));
+const pick = (rows:any[], fields:string[]) => rows.map(row => Object.fromEntries(fields.filter(k => row?.[k] !== undefined && row?.[k] !== null).map(k => [k, typeof row[k] === "string" ? clean(row[k],350) : row[k]])));
 
 Deno.serve(async (req:Request) => {
   if (req.method === "OPTIONS") return new Response("ok",{headers:cors});
