@@ -10,7 +10,10 @@ on:
       - ".github/workflows/swiri-github-telemetry.yml"
       - ".github/workflows/swiri-collector-qa.yml"
       - "docs/INTEGRACAO_GITHUB.md"
-      - "docs/PLAYBOOK_GOVERNANCE.md"\n      - "docs/COMMERCIAL_READINESS.md"\n      - "docs/BACKUP_RECOVERY_RUNBOOK.md"\n      - "collector/README.md"
+      - "docs/PLAYBOOK_GOVERNANCE.md"
+      - "docs/COMMERCIAL_READINESS.md"
+      - "docs/BACKUP_RECOVERY_RUNBOOK.md"
+      - "collector/README.md"
       - "supabase/migrations/**"
       - "examples/github-actions-swiri.yml"
   pull_request:
@@ -18,6 +21,9 @@ on:
       - "collector/**"
       - "tests/**"
       - "index.html"
+      - "docs/COMMERCIAL_READINESS.md"
+      - "docs/BACKUP_RECOVERY_RUNBOOK.md"
+      - "collector/README.md"
 
 jobs:
   python-check:
