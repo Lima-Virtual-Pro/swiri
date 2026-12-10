@@ -16,14 +16,16 @@ class EngineCycleV3ContractTests(unittest.TestCase):
             self.assertIn('id:"' + engine + '"', self.html)
 
     def test_ueba_and_digital_twin_are_not_claimed_as_implemented(self):
-        self.assertIn('setEngine("ueba","blocked"', self.html)
-        self.assertIn("baseline comportamental ainda não implementado", self.html)
+        self.assertIn('setEngine("ueba","context"', self.html)
+        self.assertIn("baseline estatístico contínuo ainda não implementado", self.html)
         self.assertIn("simulação de dependências ainda não implementada", self.html)
 
     def test_cycle_uses_real_telemetry_and_backend_analyzer(self):
-        self.assertIn('from("swiri_telemetry_events").select("id,source,event_type,observed_at")', self.html)
+        self.assertIn('from("swiri_telemetry_events").select("id,source,event_type,observed_at,payload")', self.html)
         self.assertIn('"/functions/v1/swiri-analyze"', self.html)
         self.assertIn("matches_created", self.html)
+        self.assertIn("engineIntelPanel", self.html)
+        self.assertIn("metrics.uncovered", self.html)
 
     def test_progress_and_counts_are_runtime_derived(self):
         self.assertIn("setEngine(id,status,count,percent,detail)", self.html)
