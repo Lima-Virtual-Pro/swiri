@@ -50,7 +50,7 @@ A ação autenticada `swiri-analyze` / `validate_rules` executa uma análise som
 - quantidade de amostras reais compatíveis, correspondências observadas, fontes distintas, data da amostra mais recente e taxa de correspondência observada;
 - estado `no_real_sample`, `sample_without_match` ou `observed_match`.
 
-Fixtures sintéticas nunca são inseridas no banco. Eventos explicitamente marcados como sintéticos (`__swiri_test`, `swiri_test`, `synthetic`, `test_mode`, `evidence_class=synthetic` ou origem `swiri-test:`) são excluídos da cobertura real.
+Fixtures sintéticas nunca são inseridas no banco. Eventos explicitamente marcados como sintéticos (`__swiri_test`, `swiri_test`, `synthetic`, `test_mode`, `is_synthetic`, `test_event`, `evidence_class=synthetic/test/fixture` ou origem `swiri-test:`; flags booleanos e strings `true`/`1` também são reconhecidos) são excluídos da cobertura real.
 
 ### Integridade das regras
 Condições vazias ou vacuosas (objeto vazio, arrays vazios ou objetos aninhados vazios) são rejeitadas na validação. Testes negativos não podem ser contabilizados como aprovados se a condição não for efetivamente negada.
