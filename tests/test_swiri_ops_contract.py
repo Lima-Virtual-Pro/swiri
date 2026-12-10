@@ -19,8 +19,9 @@ class PlaybookGovernanceContractTests(unittest.TestCase):
     def test_decision_roles_are_restricted(self):
         self.assertIn("Somente usuários `owner` ou `admin`", self.governance)
 
-    def test_separation_of_duties_is_documented(self):
-        self.assertIn("não pode aprovar nem rejeitar a própria proposta", self.governance)
+    def test_authenticated_owner_admin_can_decide_own_proposal(self):
+        self.assertIn("inclusive quando forem os próprios proponentes", self.governance)
+        self.assertNotIn("não pode aprovar nem rejeitar a própria proposta", self.governance)
 
     def test_execution_remains_manual_only(self):
         self.assertIn("`manual_only`", self.governance)
@@ -35,8 +36,8 @@ class PlaybookGovernanceContractTests(unittest.TestCase):
         self.assertIn("retornam a proposta original", self.governance)
         self.assertIn("HTTP 409", self.governance)
 
-    def test_governance_documents_function_v3(self):
-        self.assertIn("swiri-ops` v3", self.governance)
+    def test_governance_documents_function_v4(self):
+        self.assertIn("swiri-ops` v4", self.governance)
 
 class PublicCounterMigrationContractTests(unittest.TestCase):
     @classmethod
