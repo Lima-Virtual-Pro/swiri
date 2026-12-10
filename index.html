@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <title>SWIRI — Security Web Intelligent Response Interface</title>
 <meta name="author" content="Nailson Lima">
-<meta name="swiri-build" content="2026.12.10.3">
+<meta name="swiri-build" content="2026.12.10.4">
 <meta name="description" content="SWIRI — Plataforma inteligente de resposta a incidentes de segurança cibernética. Copyright © 2026 Nailson Lima.">
 <style>
   :root{
@@ -192,7 +192,7 @@
   .engine-status{margin-left:auto;font-size:10px;font-family:var(--mono)}
   .progress{height:6px;background:var(--border);border-radius:4px;overflow:hidden}
   .progress > div{height:100%;background:linear-gradient(90deg,var(--secondary),#7ee7ff);border-radius:4px;transition:width .5s}
-  .engine-stat{display:flex;justify-content:space-between;font-size:11px;color:var(--text-dim);font-family:var(--mono)}
+  .engine-stat{display:flex;justify-content:space-between;gap:10px;min-width:0;flex-wrap:wrap;font-size:11px;color:var(--text-dim);font-family:var(--mono)}\n  .engine-stat span{overflow-wrap:anywhere}.engine-diagnostics{margin-top:16px}.engine-diagnostics .grid{grid-template-columns:repeat(4,minmax(0,1fr))}.engine-diagnostics .grid>div{min-width:0;padding:10px;background:var(--panel-2);border-radius:8px}.engine-diagnostics b{display:block;font:700 22px var(--mono);color:var(--secondary)}.engine-diagnostics small{display:block;color:var(--text-dim);font-size:10px;margin-top:4px}
 
   /* ============ TOAST ============ */
   .toast-wrap{position:fixed;bottom:22px;right:22px;display:flex;flex-direction:column;gap:9px;z-index:9999}
@@ -242,7 +242,7 @@
     .content{padding:16px}
   }
   @media(max-width:640px){
-    body{overflow:auto}.app{min-height:100dvh;height:auto;grid-template-rows:auto 1fr auto}.main{min-height:0}.content{min-width:0;overflow-x:auto}.card{min-width:0;overflow-x:auto}table{min-width:620px}
+    body{overflow-x:hidden;overflow-y:auto}.app{min-height:100dvh;height:auto;grid-template-rows:auto 1fr auto;min-width:0}.main{min-height:0;min-width:0}.content{min-width:0;max-width:100%;overflow-x:hidden}.card{min-width:0;max-width:100%;overflow-x:auto}table{min-width:620px}.engine-diagnostics .grid{grid-template-columns:repeat(2,minmax(0,1fr))}.engine{width:100%}.engine-stat{font-size:10px}
     header{padding:11px 14px}
     .logo{width:40px;height:40px}
     .brand-name{font-size:20px}
@@ -268,7 +268,7 @@
     .nav-item{flex:0 0 auto;min-height:42px;padding:9px 12px;font-size:12px;white-space:nowrap}
     .nav-item span.label{display:inline!important}
     .nav-badge{display:inline-flex!important}
-    .content{width:100%;min-width:0;max-width:100%;overflow-x:auto;padding:14px}
+    .content{width:100%;min-width:0;max-width:100%;overflow-x:hidden;padding:14px}
     .grid-4{grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}
     .grid-2{grid-template-columns:minmax(0,1fr)}
     header{min-width:0}
@@ -409,6 +409,7 @@
         <h2 class="page-title">Motores de Inteligência</h2>
         <p class="page-desc">Capacidades analíticas ampliadas que alimentam a camada de inteligência do SWIRI.</p>
         <div class="grid grid-2" id="engineGrid"></div>
+        <div class="card engine-diagnostics" id="engineDiagnostics" aria-live="polite"><h3>Diagnóstico da execução</h3><p class="page-desc">Execute o ciclo para conferir eventos, regras avaliadas, correspondências, detecções novas e falhas.</p><div class="grid grid-4" id="engineMetrics"><div><b>—</b><small>Eventos consultados</small></div><div><b>—</b><small>Regras avaliadas</small></div><div><b>—</b><small>Detecções novas</small></div><div><b>—</b><small>Falhas</small></div></div><p class="engine-desc" id="engineDiagnosticNote">Nenhuma execução nesta sessão.</p></div>
         <div style="margin-top:20px">
           <button class="btn btn-primary" onclick="runAllEngines()">▶ Executar ciclo completo de análise</button>
           <button class="btn btn-ghost" onclick="resetEngines()">↺ Reiniciar motores</button>
@@ -702,6 +703,12 @@ function renderEngines(){
   return '<div class="engine"><div class="engine-name">'+x.name+'</div><div class="engine-desc">'+x.desc+'</div><div class="engine-stat"><span class="badge '+cls+'">'+labels[st.status]+'</span><b>'+st.percent+'%</b></div><div class="progress"><div style="width:'+st.percent+'%"></div></div><div class="engine-stat"><span>Processados: '+st.count+'</span><span>'+esc(st.detail)+'</span></div></div>';
  }).join("");
 }
+function renderEngineMetrics(m){
+ const values=[m.events??"—",m.rules??"—",m.created??"—",m.errors??"—"];
+ const labels=["Eventos consultados","Regras avaliadas","Detecções novas","Falhas"];
+ $("#engineMetrics").innerHTML=values.map((v,i)=>'<div><b>'+esc(v)+'</b><small>'+labels[i]+'</small></div>').join("");
+ $("#engineDiagnosticNote").textContent=m.note||"";
+}
 function renderAudit(){const tb=$("#auditTable");tb.innerHTML="";if(!audit.length){tb.innerHTML='<tr><td colspan="5">Nenhum evento de auditoria.</td></tr>';return;}audit.forEach((a,i)=>{const tr=document.createElement("tr");tr.innerHTML='<td>'+(audit.length-i)+'</td><td>'+dt(a.created_at)+'</td><td>'+esc(a.event_type)+'</td><td>'+esc(a.actor_type)+'</td><td class="mono" title="'+esc(a.event_hash)+'">'+esc((a.event_hash||"").slice(0,18))+'…</td>';tb.appendChild(tr);});}
 function renderIntegrations(){const tb=$("#integrationTable");tb.innerHTML=integrations.length?"":'<tr><td colspan="6">Nenhuma fonte cadastrada.</td></tr>';integrations.forEach(x=>{const ref=String(x.credential_secret_ref||"");const credentialId=ref.startsWith("credential:")?ref.slice(11):"";const state=x.status==="active"?(x.last_seen_at?"Recebendo eventos":"Credencial ativa · aguardando evento"):x.status;const tr=document.createElement("tr");tr.innerHTML='<td>'+esc(x.display_name)+'</td><td>'+esc(x.provider)+'</td><td>'+esc(x.ingest_mode)+'</td><td><span class="badge '+(x.status==="active"?"low":"medium")+'">'+esc(state)+'</span></td><td>'+dt(x.last_seen_at)+'</td><td>'+(credentialId?'<button class="btn btn-danger btn-sm" data-revoke="'+esc(credentialId)+'">Revogar</button>':'<button class="btn btn-primary btn-sm" data-provision="'+esc(x.id)+'">Gerar token</button>')+'</td>';tb.appendChild(tr);});tb.querySelectorAll("[data-provision]").forEach(b=>b.onclick=()=>provisionIntegration(b.dataset.provision));tb.querySelectorAll("[data-revoke]").forEach(b=>b.onclick=()=>revokeIntegration(b.dataset.revoke));}
 async function integrationAdmin(path,body){const s=await getSession();const r=await fetch(URL+"/functions/v1/swiri-ingest/"+path,{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+s.access_token,"Content-Type":"application/json"},body:JSON.stringify(body)});const j=await r.json().catch(()=>({error:"Resposta inválida"}));if(!r.ok||j.ok===false)throw Error(j.error||"HTTP "+r.status);return j;}
@@ -791,44 +798,52 @@ async function runAllEngines(){
  engineCycleRunning=true;
  const runButton=document.querySelector('#page-engines .btn-primary');
  if(runButton)runButton.disabled=true;
+ const metrics={events:0,rules:0,created:0,errors:0,duplicates:0,matched:0};
+ renderEngineMetrics({note:"Execução iniciada; métricas serão atualizadas com respostas do backend."});
  engineCatalog.forEach(x=>setEngine(x.id,"idle",0,0,"Aguardando."));
  try{
-  setEngine("correlation","running",0,10,"Consultando telemetria");
+  setEngine("correlation","running",0,10,"Consultando até 100 eventos");
   const eventsResult=await sb.from("swiri_telemetry_events").select("id,source,event_type,observed_at").eq("workspace_id",workspace.id).order("observed_at",{ascending:false}).limit(100);
   if(eventsResult.error)throw eventsResult.error;
-  const events=eventsResult.data||[];
+  const events=eventsResult.data||[];metrics.events=events.length;
   const clusters=new Set(events.map(e=>String(e.source||"unknown")+"|"+String(e.event_type||"unknown")));
   setEngine("correlation","done",events.length,100,clusters.size+" grupos origem/tipo");
-  log("Correlação: "+events.length+" eventos agrupados em "+clusters.size+" grupos origem/tipo. Não representa cadeia de ataque.","t-ok");
-
+  log("Correlação exploratória: "+events.length+" eventos; "+clusters.size+" grupos por origem/tipo.","t-ok");
   if(events.length){
-   setEngine("heuristics","running",0,5,"Enviando eventos ao analisador");
-   let analyzed=0,matches=0,errors=0;
+   setEngine("heuristics","running",0,2,"Chamando analisador por evento");
+   let analyzed=0,errors=0;
    for(const ev of events){
     try{
      const s=await getSession();
+     if(!s?.access_token)throw Error("Sessão expirada.");
      const response=await fetch(URL+"/functions/v1/swiri-analyze",{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+s.access_token,"Content-Type":"application/json"},body:JSON.stringify({workspace_id:workspace.id,event_id:ev.id})});
      const result=await response.json().catch(()=>({error:"Resposta inválida"}));
-     if(!response.ok||result.ok===false)throw Error(result.error||"HTTP "+response.status);
-     analyzed++;matches+=Number(result.matches_created||0);
-    }catch(error){errors++;log("Falha no evento "+String(ev.id).slice(0,8)+": "+(error.message||String(error)),"t-warn");}
-    setEngine("heuristics","running",analyzed,Math.round((analyzed+errors)/events.length*95),matches+" detecções novas; "+errors+" falhas");
+     if(!response.ok||result.ok!==true)throw Error(result.error||"HTTP "+response.status);
+     analyzed++;
+     metrics.rules+=Number(result.evaluated_rules||0);
+     const created=Array.isArray(result.detections)?result.detections.length:Number(result.matches_created||0);
+     metrics.created+=created;
+     metrics.matched+=Math.max(0,Number(result.matches_created||0));
+     metrics.duplicates+=Math.max(0,Number(result.matches_existing||0));
+     if(result.evaluated_rules===0)log("Evento "+String(ev.id).slice(0,8)+": nenhuma regra habilitada para o tipo "+String(ev.event_type)+".","t-warn");
+    }catch(error){errors++;metrics.errors++;log("Falha no evento "+String(ev.id).slice(0,8)+": "+(error.message||String(error)),"t-warn");}
+    setEngine("heuristics","running",analyzed,Math.round((analyzed+errors)/events.length*95),metrics.rules+" regras avaliadas; "+metrics.created+" detecções novas");
+    renderEngineMetrics({...metrics,note:"Analisados "+analyzed+"/"+events.length+" eventos; "+errors+" falhas. Respostas de análise apenas."});
    }
-   setEngine("heuristics",errors?"failed":"done",analyzed,errors?Math.round(analyzed/events.length*100):100,matches+" novas detecções; "+errors+" falhas");
-   log("Análise heurística: "+analyzed+"/"+events.length+" eventos; "+matches+" novas detecções; "+errors+" falhas.",errors?"t-warn":"t-ok");
-  }else{
-   setEngine("heuristics","blocked",0,0,"Sem telemetria para analisar");
-  }
-
+   setEngine("heuristics",errors?"failed":"done",analyzed,Math.round(analyzed/events.length*100),metrics.rules+" avaliações de regras; "+metrics.created+" novas; "+errors+" falhas");
+  }else setEngine("heuristics","blocked",0,0,"Sem telemetria para analisar");
   setEngine("ueba","blocked",0,0,"Baseline/UEBA não implementado");
   await load();
-  setEngine("scoring","done",detections.length,100,"Scores determinísticos persistidos");
-  setEngine("playbooks","context",runs.length+playbooks.length,100,"Governança manual; sem execução");
-  setEngine("impact","context",assets.length,100,"Ativos consultados; sem simulação");
-  log("Ciclo finalizado. UEBA e Digital Twin permanecem indisponíveis; playbooks continuam em modo manual.","t-warn");
-  notice("Ciclo concluído com limitações explícitas. Consulte o estado individual de cada motor.");
+  setEngine("scoring","done",detections.length,100,detections.length+" detecções carregadas após sincronização");
+  setEngine("playbooks","context",runs.length+playbooks.length,100,"Governança manual; sem execução externa");
+  setEngine("impact","context",assets.length,100,assets.length+" ativos consultados; sem simulação");
+  renderEngineMetrics({...metrics,note:"Persistidas/carregadas: "+detections.length+" detecções visíveis. Correspondências novas nesta execução: "+metrics.created+". Repetições ignoradas pelo backend não são contabilizadas como novas."});
+  log("Ciclo: "+metrics.events+" eventos; "+metrics.rules+" avaliações de regras; "+metrics.created+" detecções novas; "+metrics.errors+" falhas; "+detections.length+" detecções carregadas.","t-info");
+  notice("Ciclo concluído. Confira a reconciliação entre detecções novas e detecções carregadas.");
  }catch(error){
-  log("Ciclo de motores interrompido: "+(error?.message||String(error)),"t-crit");
+  metrics.errors++;
+  renderEngineMetrics({...metrics,note:"Execução interrompida: "+(error?.message||String(error))});
+  log("Ciclo interrompido: "+(error?.message||String(error)),"t-crit");
   notice("Ciclo interrompido: "+(error?.message||String(error)),"danger");
  }finally{
   engineCycleRunning=false;
@@ -838,7 +853,7 @@ async function runAllEngines(){
 function resetEngines(){
  if(engineCycleRunning)return notice("Aguarde o ciclo atual terminar.","warn");
  engineCatalog.forEach(x=>delete engineState[x.id]);
- renderEngines();
+ renderEngines();renderEngineMetrics({note:"Indicadores locais reiniciados; dados persistidos não foram apagados."});
  log("Indicadores locais reiniciados. Nenhum dado ou detecção do backend foi apagado.","t-info");
 }
 window.runAllEngines=runAllEngines;window.resetEngines=resetEngines;
