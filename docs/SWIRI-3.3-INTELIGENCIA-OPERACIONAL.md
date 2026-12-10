@@ -29,5 +29,5 @@
 ## Estado de validação no ambiente conectado
 - Estruturas e RLS verificadas no banco.
 - Edge Function publicada e ativa, JWT obrigatório.
-- Workspace com telemetria observado: 63 eventos GitHub, todos com ator atribuível; 1 ativo cadastrado; 0 dependências; 0 observações UEBA persistidas no momento da consulta.
+- Workspace com telemetria observado: 74 eventos GitHub, todos com ator atribuível (1 identidade distinta observada); 1 ativo cadastrado; 0 dependências; 0 observações UEBA persistidas no momento da consulta.
 - A execução autenticada ponta a ponta ainda precisa ser realizada no navegador com uma sessão de usuário autorizada. A simulação útil depende de cadastrar dependências reais entre ativos.
