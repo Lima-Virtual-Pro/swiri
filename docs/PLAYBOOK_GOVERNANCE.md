@@ -20,10 +20,13 @@ Os playbooks do SWIRI permanecem em **modo manual**. A plataforma registra propo
 - A atualização só ocorre quando o estado ainda é `proposed`, evitando decisões concorrentes sobre uma proposta já alterada.
 - A função mantém `execution_mode = manual_only` ao registrar a decisão.
 - O snapshot do roteiro é preservado em `step_snapshot`.
+- A proposta aceita uma `idempotency_key` de até 128 caracteres. A chave é única por workspace, protegida por índice único parcial no banco.
+- Repetições da mesma solicitação, com a mesma chave, workspace, playbook, incidente e proponente, retornam a proposta original sem criar nova execução.
+- Reutilizar a mesma chave para conteúdo ou proponente diferente retorna conflito HTTP 409. A restrição no banco também protege contra requisições concorrentes.
 
 ## Limites e homologação pendente
 
-Este controle não substitui teste de isolamento com contas reais, revisão independente de segurança ou teste de recuperação de backup. Não há executor de comandos habilitado. Antes de qualquer automação futura, será necessário projeto separado de executor com catálogo fechado de ações, validação de parâmetros, idempotência persistente, limites de escopo, trilha de auditoria, aprovação independente e mecanismo de interrupção.
+Este controle não substitui teste de isolamento com contas reais, revisão independente de segurança ou teste de recuperação de backup. Não há executor de comandos habilitado. Antes de qualquer automação futura, será necessário projeto separado de executor com catálogo fechado de ações, validação de parâmetros, idempotência persistente para cada ação, limites de escopo, trilha de auditoria, aprovação independente e mecanismo de interrupção.
 
 ## Versão
 
