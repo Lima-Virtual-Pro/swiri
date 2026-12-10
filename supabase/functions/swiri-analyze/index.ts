@@ -72,6 +72,27 @@ function isSyntheticEvent(event:any):boolean{
 function ruleMatches(rule:any,event:any):boolean{
  return event.event_type===rule.event_type&&(!rule.source_pattern||String(event.source||"").toLowerCase().includes(String(rule.source_pattern).toLowerCase()))&&contains(event.payload||{},rule.match_conditions||{});
 }
+function conditionLeaves(value:any,prefix=""):string[]{
+ if(value&&typeof value==="object"&&!Array.isArray(value)){
+  return Object.entries(value).flatMap(([key,v])=>conditionLeaves(v,prefix?prefix+"."+key:key));
+ }
+ return prefix?[prefix]:[];
+}
+function readPath(value:any,path:string):{exists:boolean,value:any}{
+ let current=value;
+ for(const part of path.split(".")){
+  if(!current||typeof current!=="object"||!Object.prototype.hasOwnProperty.call(current,part))return {exists:false,value:undefined};
+  current=current[part];
+ }
+ return {exists:true,value:current};
+}
+function payloadPaths(value:any,prefix="",depth=0):string[]{
+ if(depth>5||!value||typeof value!=="object")return [];
+ return Object.entries(value).flatMap(([key,v])=>{
+  const path=prefix?prefix+"."+key:key;
+  return [path,...payloadPaths(v,path,depth+1)];
+ });
+}
 async function validateRuleSet(workspaceId:string){
  const since=new Date(Date.now()-7*86400000).toISOString();
  const [rules,allEvents,profiles,assets,dependencies,detections]=await Promise.all([
@@ -102,11 +123,27 @@ async function validateRuleSet(workspaceId:string){
   const negative=!ruleMatches(rule,{...positiveEvent,payload:negativePayload});
   const wrongType=!ruleMatches(rule,{...positiveEvent,event_type:"swiri.validation.wrong_event_type"});
   const wrongSource=rule.source_pattern? !ruleMatches(rule,{...positiveEvent,source:""}):true;
-  const candidates=realEvents.filter((event:any)=>event.event_type===rule.event_type&&(!rule.source_pattern||String(event.source||"").toLowerCase().includes(String(rule.source_pattern).toLowerCase())));
+  const typeCandidates=realEvents.filter((event:any)=>event.event_type===rule.event_type);
+  const candidates=typeCandidates.filter((event:any)=>!rule.source_pattern||String(event.source||"").toLowerCase().includes(String(rule.source_pattern).toLowerCase()));
   const matched=candidates.filter((event:any)=>ruleMatches(rule,event));
-  const sourceSet=[...new Set(candidates.map((e:any)=>String(e.source||"")))];
+  const sourceSet=[...new Set(typeCandidates.map((e:any)=>String(e.source||"")))];
+  const acceptedSourceSet=[...new Set(candidates.map((e:any)=>String(e.source||"")))];
+  const leaves=conditionLeaves(conditions||{});
+  const missingCounts=new Map<string,number>(),mismatchCounts=new Map<string,number>(),presentPaths=new Set<string>();
+  for(const event of candidates){
+   const payload=event.payload||{};
+   for(const path of payloadPaths(payload))presentPaths.add(path);
+   for(const path of leaves){
+    const expected=readPath(conditions,path),actual=readPath(payload,path);
+    if(!actual.exists)missingCounts.set(path,(missingCounts.get(path)||0)+1);
+    else if(!contains(actual.value,expected.value))mismatchCounts.set(path,(mismatchCounts.get(path)||0)+1);
+   }
+  }
   const latest=candidates.reduce((v:any,e:any)=>!v||Date.parse(e.observed_at)>Date.parse(v)?e.observed_at:v,null);
-  return {rule_key:rule.rule_key,name:rule.name,event_type:rule.event_type,source_pattern:rule.source_pattern||null,version:rule.version,valid_definition:valid,fixture_tests:{positive,negative,wrong_event_type:wrongType,wrong_source:wrongSource,passed:[positive,negative,wrongType,wrongSource].filter(Boolean).length,total:4},sample_events:candidates.length,matched_events:matched.length,distinct_sources:sourceSet.length,sources:sourceSet,latest_sample_at:latest,match_rate:candidates.length?Number((matched.length/candidates.length).toFixed(4)):null,coverage_status:candidates.length===0?"no_real_sample":matched.length===0?"sample_without_match":"observed_match"};
+  const missingPaths=[...missingCounts].sort((a,b)=>b[1]-a[1]).slice(0,12).map(([path,count])=>({path,events_affected:count}));
+  const mismatchPaths=[...mismatchCounts].sort((a,b)=>b[1]-a[1]).slice(0,12).map(([path,count])=>({path,events_affected:count}));
+  const diagnostic=typeCandidates.length===0?"no_event_type_sample":candidates.length===0?"source_pattern_mismatch":matched.length>0?"observed_match":missingPaths.length?"payload_field_missing":"payload_value_mismatch";
+  return {rule_key:rule.rule_key,name:rule.name,event_type:rule.event_type,source_pattern:rule.source_pattern||null,version:rule.version,valid_definition:valid,fixture_tests:{positive,negative,wrong_event_type:wrongType,wrong_source:wrongSource,passed:[positive,negative,wrongType,wrongSource].filter(Boolean).length,total:4},type_events:typeCandidates.length,source_mismatch_events:typeCandidates.length-candidates.length,sample_events:candidates.length,matched_events:matched.length,distinct_sources:sourceSet.length,sources:sourceSet,accepted_sources:acceptedSourceSet,payload_paths_present:[...presentPaths].slice(0,40),condition_paths:leaves,missing_condition_paths:missingPaths,mismatched_condition_values:mismatchPaths,diagnostic,latest_sample_at:latest,match_rate:candidates.length?Number((matched.length/candidates.length).toFixed(4)):null,coverage_status:candidates.length===0?"no_real_sample":matched.length===0?"sample_without_match":"observed_match"};
  });
  const grouped=new Map<string,{source:string,event_type:string,count:number,matched:number,latest:string|null}>(); 
  for(const event of realEvents){
@@ -126,7 +163,7 @@ async function validateRuleSet(workspaceId:string){
  const baseline={profiles:(profiles||[]).length,active:(profiles||[]).filter((x:any)=>x.baseline_status==="active").length,warming:(profiles||[]).filter((x:any)=>x.baseline_status==="warming").length,stale:(profiles||[]).filter((x:any)=>x.baseline_status==="stale").length,minimum_samples:30,minimum_active_days:2,minimum_span_hours:24,minimum_active_10m_buckets:6};
  const detectionStats={total:(detections||[]).length,new:(detections||[]).filter((d:any)=>d.status==="new").length,triaged:(detections||[]).filter((d:any)=>d.status==="triaged").length,promoted:(detections||[]).filter((d:any)=>d.status==="promoted").length,dismissed:(detections||[]).filter((d:any)=>d.status==="dismissed").length,resolved:(detections||[]).filter((d:any)=>d.status==="resolved").length,uncalibrated:(detections||[]).filter((d:any)=>d.evidence?.confidence_status!=="calibrated").length};
  const ruleCoverage=ruleResults.length?Number((ruleResults.filter((x:any)=>x.coverage_status==="observed_match").length/ruleResults.length*100).toFixed(1)):0;
- return {engine:"SWIRI Evidence Validation 1.1",mode:"read_only_dry_run",window_days:7,event_sample_limit:500,events_sampled:events.length,real_events_sampled:realEvents.length,synthetic_events_excluded:syntheticEvents.length,attributed_real_events:attributedEvents,distinct_real_actors:actorCount,rules_enabled:(rules||[]).length,rule_coverage_percent:ruleCoverage,synthetic_tests:{total:allFixtureTests,passed:passedFixtureTests,failed:allFixtureTests-passedFixtureTests,generic:genericFixtures,per_rule:ruleResults.map((x:any)=>({rule_key:x.rule_key,...x.fixture_tests}))},invalid_rules:invalid.length,rule_results:ruleResults,event_groups:[...grouped.values()],events_without_matching_rule:[...grouped.values()].filter(x=>x.matched===0),rules_without_sample:ruleResults.filter((x:any)=>x.sample_events===0).map((x:any)=>x.rule_key),rules_with_sample_but_no_match:ruleResults.filter((x:any)=>x.sample_events>0&&x.matched_events===0).map((x:any)=>x.rule_key),baseline,graph,detection_stats:detectionStats,interpretation:"Eventos sintéticos são excluídos da cobertura real. Fixtures em memória testam apenas o contrato lógico do comparador; não geram telemetria, detecções ou baseline. Cobertura observada não mede recall sem conjunto rotulado de ameaças e benignos.",passed:invalid.length===0&&passedFixtureTests===allFixtureTests};
+ return {engine:"SWIRI Evidence Validation 1.2",mode:"read_only_dry_run",window_days:7,event_sample_limit:500,diagnostics:"field_names_only_no_payload_values",events_sampled:events.length,real_events_sampled:realEvents.length,synthetic_events_excluded:syntheticEvents.length,attributed_real_events:attributedEvents,distinct_real_actors:actorCount,rules_enabled:(rules||[]).length,rule_coverage_percent:ruleCoverage,synthetic_tests:{total:allFixtureTests,passed:passedFixtureTests,failed:allFixtureTests-passedFixtureTests,generic:genericFixtures,per_rule:ruleResults.map((x:any)=>({rule_key:x.rule_key,...x.fixture_tests}))},invalid_rules:invalid.length,rule_results:ruleResults,event_groups:[...grouped.values()],events_without_matching_rule:[...grouped.values()].filter(x=>x.matched===0),rules_without_sample:ruleResults.filter((x:any)=>x.sample_events===0).map((x:any)=>x.rule_key),rules_with_sample_but_no_match:ruleResults.filter((x:any)=>x.sample_events>0&&x.matched_events===0).map((x:any)=>x.rule_key),baseline,graph,detection_stats:detectionStats,interpretation:"Eventos sintéticos são excluídos da cobertura real. Fixtures em memória testam apenas o contrato lógico do comparador; não geram telemetria, detecções ou baseline. Cobertura observada não mede recall sem conjunto rotulado de ameaças e benignos.",passed:invalid.length===0&&passedFixtureTests===allFixtureTests};
 }
 
 Deno.serve(async (req: Request) => {
