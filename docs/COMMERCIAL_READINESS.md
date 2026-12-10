@@ -131,3 +131,11 @@ O projeto Supabase utilizado é compartilhado com outros aplicativos Lima Virtua
 - O runbook é documentação operacional, não evidência de backup habilitado ou restauração concluída. Todos os critérios permanecem pendentes até execução real em staging isolado.
 - Adicionado `tests/test_security_baseline.py` com verificações estáticas para configuração do Trivy, proteção do contador público, idempotência por workspace e limites de segurança do Collector.
 - Os novos testes não executam requisições autenticadas, não validam RLS em runtime e não substituem pentest.
+
+
+## Revalidação de automações — 10/12/2026
+
+- Scanner Trivy: execução [#48451292127](https://github.com/onsitelimavirtual/swiri/actions/runs/48451292127) concluída com sucesso após incluir a verificação da pasta de workflows.
+- GitHub Pages: execução [#48451290155](https://github.com/onsitelimavirtual/swiri/actions/runs/48451290155) concluída com sucesso.
+- SBOM e pacote de origem também concluíram com sucesso no ciclo anterior de commits.
+- A aprovação do workflow comprova execução do processo, não ausência universal de vulnerabilidades nem homologação de runtime.
