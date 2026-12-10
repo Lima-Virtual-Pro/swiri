@@ -5,7 +5,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class EngineCycleV31ContractTests(unittest.TestCase):
-    """Static contract tests; authenticated end-to-end execution requires staging."""
+    """Static contract tests for SWIRI 3.3; authenticated end-to-end execution requires staging."""
 
     @classmethod
     def setUpClass(cls):
