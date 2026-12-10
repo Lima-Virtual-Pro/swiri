@@ -138,3 +138,15 @@ O projeto Supabase utilizado é compartilhado com outros aplicativos Lima Virtua
 - GitHub Pages: execução [#48451290155](https://github.com/onsitelimavirtual/swiri/actions/runs/48451290155) concluída com sucesso.
 - SBOM e pacote de origem também concluíram com sucesso no ciclo anterior de commits.
 - A aprovação do workflow comprova execução do processo, não ausência universal de vulnerabilidades nem homologação de runtime.
+
+
+## SWIRI 3.2 — Inteligência contextual (10/12/2026)
+
+- Frontend atualizado para apresentar perfil contextual de atividade GitHub: volume carregado, atores, repositórios, refs, commits repetidos e pico por minuto no conjunto consultado.
+- O ciclo contabiliza eventos sem regra de cobertura em agregado, evitando inundar o console com uma linha repetida por evento.
+- Edge Function `swiri-analyze` implantada na versão 3: além das regras determinísticas existentes, retorna contexto GitHub por ator/repositório, volume em 10 minutos, diversidade de refs e repetição de commit.
+- Limite de revisão contextual: 12 eventos do mesmo ator/repositório em janela de 10 minutos. O resultado é uma recomendação de revisão, não uma detecção confirmada e não gera incidente automaticamente.
+- Push normal não é classificado como ameaça. O perfil depende dos eventos efetivamente recebidos e é limitado à amostra de até 500 eventos recentes consultada pelo analisador.
+- UEBA com baseline estatístico contínuo, aprendizado adaptativo e detecção multissinal permanece pendente; Digital Twin continua sem simulação de dependências.
+- Playbooks continuam em aprovação humana e modo manual; nenhuma execução externa foi habilitada.
+- Validação pendente: executar o ciclo autenticado em workspace de homologação, revisar contexto retornado e comparar com eventos rotulados antes de calibrar limites.
