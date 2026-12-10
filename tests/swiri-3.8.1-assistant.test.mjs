@@ -7,3 +7,7 @@ test("assistente exige autenticação e workspace",()=>{assert.match(edge,/Beare
 test("Gemini secret não aparece no frontend",()=>{assert.match(edge,/GEMINI_API_KEY/);assert.doesNotMatch(ui,/GEMINI_API_KEY|AIza[0-9A-Za-z_-]{20,}/);});
 test("somente leitura e sem execução de ações",()=>{assert.match(edge,/read_only:true/);assert.match(edge,/Não.*execute|nunca afirme que executou/i);assert.doesNotMatch(edge,/\.insert\(|\.update\(|\.delete\(/);});
 test("UI chama somente endpoint SWIRI",()=>{assert.match(ui,/functions\/v1\/swiri-assistant/);assert.match(ui,/storageKey:"swiri-auth-v1"/);});
+
+test("modelo Gemini configurado é o modelo estável 3.8 Flash",()=>{assert.match(edge,/gemini-3\\.8-flash/);assert.doesNotMatch(edge,/gemini-2\\.5-flash/);});
+test("consultas do assistente usam colunas explícitas",()=>{assert.match(edge,/\\.select\\(columns\\[table\\]\\)/);assert.doesNotMatch(edge,/\\.select\\("\\*"\\)/);});
+test("limite da mensagem é validado antes da sanitização",()=>{assert.match(edge,/rawMessage\\.length>4000/);});
