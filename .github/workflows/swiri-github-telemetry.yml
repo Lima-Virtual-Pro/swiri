@@ -28,15 +28,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - name: Check integration secrets
+      - name: Check integration configuration
         id: preflight
         shell: bash
         env:
-          SWIRI_INGEST_URL: ${{ secrets.SWIRI_INGEST_URL }}
+          SWIRI_INGEST_URL: ${{ vars.SWIRI_INGEST_URL }}
           SWIRI_INGEST_TOKEN: ${{ secrets.SWIRI_INGEST_TOKEN }}
         run: |
           if [[ -z "$SWIRI_INGEST_URL" || -z "$SWIRI_INGEST_TOKEN" ]]; then
-            echo "::warning::Configure SWIRI_INGEST_URL and SWIRI_INGEST_TOKEN in Settings > Secrets and variables > Actions."
+            echo "::warning::Configure the SWIRI_INGEST_URL Actions variable and SWIRI_INGEST_TOKEN Actions secret in Settings > Secrets and variables > Actions."
             echo "ready=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -49,7 +49,7 @@ jobs:
       - name: Forward event to SWIRI
         if: steps.preflight.outputs.ready == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
         env:
-          SWIRI_INGEST_URL: ${{ secrets.SWIRI_INGEST_URL }}
+          SWIRI_INGEST_URL: ${{ vars.SWIRI_INGEST_URL }}
           SWIRI_INGEST_TOKEN: ${{ secrets.SWIRI_INGEST_TOKEN }}
           REPOSITORY: ${{ github.repository }}
           ACTOR: ${{ github.actor }}
