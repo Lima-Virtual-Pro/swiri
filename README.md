@@ -69,6 +69,10 @@ Foram adicionados índices nas chaves estrangeiras usadas pelo grafo de dependê
 
 O score de risco é um índice determinístico de priorização (score-base da regra + contexto do ativo), não uma probabilidade de ataque. O campo numérico de confiança de novas detecções usa valor neutro provisório 0,5 e registra `confidence_status=uncalibrated` e a nota explicativa na evidência. Não interpretar esse campo como 50% de probabilidade. A calibração exige conjunto rotulado, métricas por fonte e validação independente.
 
+### Alertas remanescentes de configuração Auth
+
+A auditoria Supabase ainda aponta dois alertas de configuração do projeto: proteção contra senhas vazadas desabilitada e opções de MFA insuficientes. Não alterei esses controles automaticamente porque habilitar/enforçar MFA pode mudar o fluxo de login e exigir preparação dos usuários. O responsável pelo projeto deve habilitar proteção contra senhas comprometidas e configurar fatores MFA adequados; a política de exigência deve ser planejada antes de impor MFA a todos os usuários.
+
 ### Critérios de homologação
 - Não declarar QA aprovado se houver qualquer bloqueio.
 - Não interpretar ausência de detecção como ausência de ameaça.
