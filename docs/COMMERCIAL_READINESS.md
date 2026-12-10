@@ -31,7 +31,7 @@
 | System Health | Primeira camada implementada | Sondas server-side, histórico, alertas, métricas e SLOs |
 | Trust Center | Documentação inicial | Publicação, revisão jurídica/técnica e atualização contínua |
 | SBOM | Implementação adicionada | Workflow gera SBOM CycloneDX e publica artefato por execução; validar conteúdo e retenção por release |\n| Varredura de vulnerabilidades | Scanner automatizado adicionado | Trivy em push, PR, agenda semanal e execução manual; exigir HIGH/CRITICAL corrigíveis; validar resultados e tratar falsos positivos |
-| Backup e recuperação | Pendente | Restauração ensaiada, RPO/RTO e evidência assinada |
+| Backup e recuperação | Runbook documentado; validação operacional pendente | Backup real, restauração em staging isolado, RPO/RTO medidos e evidência revisada |
 | Pentest | Pendente | Relatório independente, correções e reteste |
 | LGPD e contratos | Parcial | Inventário de dados, retenção, DPA, subprocessadores e canal de titulares |
 | Comercial e suporte | Pendente | Planos, limites, SLA, onboarding, suporte, pricing e contratos |
@@ -122,3 +122,12 @@ O projeto Supabase utilizado é compartilhado com outros aplicativos Lima Virtua
 - Artefato: `swiri-trivy-sarif-4`, retenção configurada para 30 dias.
 - Escopo efetivo: filesystem do repositório, incluindo dependências/arquivos reconhecidos pelo Trivy, misconfigurações e padrões de segredos; severidades HIGH e CRITICAL, com `--ignore-unfixed`.
 - Interpretação: zero resultados significa que nenhuma ocorrência dentro desse escopo e desses filtros foi reportada nesta execução. Não comprova ausência de vulnerabilidades, não testa serviços em runtime, não valida RLS/autorização e não substitui pentest.
+
+
+## Melhoria de continuidade operacional — 10/12/2026
+
+- Criado `docs/BACKUP_RECOVERY_RUNBOOK.md` com inventário, cópia lógica, restauração em staging, critérios de aceite e registro de ensaio.
+- O procedimento destaca que o Supabase é compartilhado com outros aplicativos Lima Virtual e proíbe restauração de teste no projeto compartilhado.
+- O runbook é documentação operacional, não evidência de backup habilitado ou restauração concluída. Todos os critérios permanecem pendentes até execução real em staging isolado.
+- Adicionado `tests/test_security_baseline.py` com verificações estáticas para configuração do Trivy, proteção do contador público, idempotência por workspace e limites de segurança do Collector.
+- Os novos testes não executam requisições autenticadas, não validam RLS em runtime e não substituem pentest.
