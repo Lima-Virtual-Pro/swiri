@@ -30,7 +30,7 @@
 | Trust Center | Documentação inicial | Publicação, revisão jurídica/técnica e atualização contínua |
 | System Health | Primeira camada implementada | Sondas server-side, histórico, alertas, métricas e SLOs |
 | Trust Center | Documentação inicial | Publicação, revisão jurídica/técnica e atualização contínua |
-| SBOM e vulnerabilidades | Pendente | SBOM por release, scanner de dependências e política de correção |
+| SBOM | Implementação adicionada | Workflow gera SBOM CycloneDX e publica artefato por execução; validar conteúdo e retenção por release |\n| Varredura de vulnerabilidades | Pendente | Scanner de dependências/imagens, triagem, política de severidade e correção com reteste |
 | Backup e recuperação | Pendente | Restauração ensaiada, RPO/RTO e evidência assinada |
 | Pentest | Pendente | Relatório independente, correções e reteste |
 | LGPD e contratos | Parcial | Inventário de dados, retenção, DPA, subprocessadores e canal de titulares |
@@ -94,3 +94,11 @@ O projeto Supabase utilizado é compartilhado com outros aplicativos Lima Virtua
 - A tabela `swiri_integration_credentials` está com RLS habilitado e sem permissões diretas de SELECT/INSERT para `anon` e `authenticated`; o acesso de serviço permanece disponível ao `service_role`. O achado do advisor sobre ausência de políticas não equivale, isoladamente, a exposição pública.
 - O advisor identificou proteção contra senhas vazadas desabilitada e opções MFA insuficientes no projeto compartilhado. A decisão de habilitar controles globais requer janela e avaliação de impacto sobre os demais aplicativos.
 - O isolamento lógico das tabelas SWIRI utiliza políticas vinculadas à função `private.swiri_has_access`; ainda exige teste negativo com duas contas/workspaces independentes antes de ser declarado homologado.
+
+
+## Atualização de QA e cadeia de suprimentos — 10/12/2026
+
+- Adicionado workflow `.github/workflows/swiri-sbom.yml` para gerar inventário de componentes no formato CycloneDX e publicar o arquivo como artefato da execução.
+- O SBOM é um inventário de composição; **não equivale a uma varredura de vulnerabilidades nem a uma certificação de segurança**.
+- O workflow de QA agora é acionado também por mudanças na governança de playbooks e nas migrações SQL, evitando que alterações nesses contratos fiquem fora da bateria automatizada.
+- Os testes de contrato verificam documentação e estrutura das migrações. Não substituem testes de integração autenticados nem comprovam isolamento multi-workspace.
