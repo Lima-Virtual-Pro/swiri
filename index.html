@@ -275,6 +275,26 @@
     .header-status{min-width:0;max-width:100%;flex-wrap:wrap}
   }
 
+  /* SWIRI 3.8.2.1 — mobile viewport and QA table navigation */
+  .table-scroll{display:block;width:100%;max-width:100%;overflow-x:auto;overflow-y:visible;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}
+  .table-scroll table{width:100%;border-collapse:collapse}
+  #qaTableGrid{min-width:760px}
+  #qaHistoryGrid{min-width:760px}
+  #qaRuleCoverage{min-width:1180px}
+  @media(max-width:768px){
+    html{height:auto!important;min-height:100%;overflow-x:hidden!important;overflow-y:auto!important}
+    body{height:auto!important;min-height:100dvh!important;overflow-x:hidden!important;overflow-y:visible!important}
+    .app{height:auto!important;min-height:100dvh!important;overflow:visible!important}
+    .main{height:auto!important;min-height:0!important;overflow:visible!important}
+    .content{height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;padding-bottom:calc(36px + env(safe-area-inset-bottom))!important}
+    .page.active{height:auto!important;max-height:none!important;overflow:visible!important;contain:none!important}
+    #page-qa{padding-bottom:24px}
+    #page-qa .qa-table-card{overflow:visible!important}
+    #page-qa .table-scroll{margin:0;max-width:100%;overscroll-behavior:contain}
+    #page-qa .table-scroll:focus{outline:2px solid var(--secondary);outline-offset:-2px}
+    #page-qa .table-scroll table{font-size:12px}
+    .app-footer{position:static!important}
+  }
   /* SWIRI 3.8.2 mobile scroll and responsive overflow fix */
   @media (max-width: 768px) {
     html, body {
@@ -588,9 +608,9 @@
       <div class="page" id="page-qa">
         <h2 class="page-title">QA e Homologação 3.8.2</h2><p class="page-desc">Validação orientada por evidências: regras, cobertura real por fonte, exclusão de fixtures sintéticas, maturidade UEBA e integridade do Digital Twin. Itens sem evidência permanecem bloqueados.</p>
         <div class="card" style="margin-bottom:16px"><button class="btn btn-primary" id="runQaBtn">Executar QA Evidence-Driven 3.8.2</button> <span id="qaSummary" style="color:var(--text-dim)">Nenhuma execução nesta sessão.</span></div>
-        <div class="card" style="padding:0;overflow:hidden;margin-bottom:16px"><table><thead><tr><th>Verificação</th><th>Resultado</th><th>Detalhe</th></tr></thead><tbody id="qaTable"></tbody></table></div>
+        <div class="card qa-table-card" style="padding:0;margin-bottom:16px"><div class="table-scroll" role="region" aria-label="Resultados do QA" tabindex="0"><table id="qaTableGrid"><thead><tr><th>Verificação</th><th>Resultado</th><th>Detalhe</th></tr></thead><tbody id="qaTable"></tbody></table></div></div>
         <div class="card" style="margin-bottom:16px"><h3>Cobertura real por regra</h3><p class="page-desc">Eventos sintéticos são excluídos. Fixtures abaixo executam apenas em memória e não alimentam telemetria, detecções ou baseline.</p><div id="qaEvidenceSummary" class="metric-sub">Execute o QA para calcular a cobertura.</div><div class="card" id="qaActionPlan" style="margin-top:14px;background:var(--panel-2)"><h3>Plano de remediação priorizado</h3><p class="page-desc" id="qaActionPlanSummary">Execute o QA para gerar um plano com base nas evidências do workspace.</p><ol id="qaActionPlanItems" style="padding-left:22px;color:var(--text-dim);font-size:12px;line-height:1.9"></ol></div><div style="overflow:auto;margin-top:12px"><table><thead><tr><th>Regra</th><th>Evento</th><th>Eventos do tipo</th><th>Origem incompatível</th><th>Amostras válidas</th><th>Correspondências</th><th>Campos ausentes / divergentes</th><th>Fixtures</th><th>Diagnóstico</th></tr></thead><tbody id="qaRuleCoverage"><tr><td colspan="9">Aguardando execução do QA 3.8.2.</td></tr></tbody></table></div></div>
-        <div class="card" style="padding:0;overflow:hidden"><h3 style="padding:14px 14px 0">Histórico de homologação</h3><table><thead><tr><th>Suite</th><th>Estado</th><th>Aprovados</th><th>Falhas</th><th>Bloqueios</th><th>Data</th></tr></thead><tbody id="qaHistory"></tbody></table></div>
+        <div class="card qa-table-card" style="padding:0"><h3 style="padding:14px 14px 0">Histórico de homologação</h3><div class="table-scroll" role="region" aria-label="Histórico de homologação" tabindex="0"><table id="qaHistoryGrid"><thead><tr><th>Suite</th><th>Estado</th><th>Aprovados</th><th>Falhas</th><th>Bloqueios</th><th>Data</th></tr></thead><tbody id="qaHistory"></tbody></table></div></div>
       </div>
  
       <div class="page" id="page-health">
