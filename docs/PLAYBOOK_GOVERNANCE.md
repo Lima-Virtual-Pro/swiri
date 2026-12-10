@@ -8,8 +8,8 @@ Os playbooks do SWIRI permanecem em **modo manual**. A plataforma registra propo
 
 1. Um usuário com papel `owner`, `admin` ou `analyst` pode propor um playbook habilitado no próprio workspace.
 2. A proposta registra o snapshot das etapas, o incidente relacionado (quando informado), o proponente e o modo `manual_only`.
-3. Somente usuários `owner` ou `admin` podem aprovar ou rejeitar.
-4. **Separação de funções:** o usuário que propôs a execução não pode aprovar nem rejeitar a própria proposta. Outro `owner` ou `admin` deve decidir.
+3. Usuários autenticados com papel `owner` ou `admin` no workspace podem aprovar ou rejeitar, inclusive quando forem os próprios proponentes.
+4. A interface apresenta os botões de decisão para propostas pendentes; a autorização é sempre revalidada no servidor.
 5. A decisão é registrada em auditoria. Aprovar significa apenas autorizar o roteiro para revisão/execução humana fora do sistema; não dispara automação.
 
 ## Controles técnicos
@@ -19,6 +19,7 @@ Os playbooks do SWIRI permanecem em **modo manual**. A plataforma registra propo
 - A consulta da execução é limitada pelo `workspace_id`.
 - A atualização só ocorre quando o estado ainda é `proposed`, evitando decisões concorrentes sobre uma proposta já alterada.
 - A função mantém `execution_mode = manual_only` ao registrar a decisão.
+- A aprovação pelo próprio proponente é permitida para simplificar o fluxo, mas somente para `owner`/`admin` autenticado; perfis `analyst` não podem decidir.
 - O snapshot do roteiro é preservado em `step_snapshot`.
 - A proposta aceita uma `idempotency_key` de até 128 caracteres. A chave é única por workspace, protegida por índice único parcial no banco.
 - Repetições da mesma solicitação, com a mesma chave, workspace, playbook, incidente e proponente, retornam a proposta original sem criar nova execução.
@@ -36,5 +37,5 @@ Este controle não substitui teste de isolamento com contas reais, revisão inde
 
 ## Versão
 
-- Edge Function: `swiri-ops` v3 (JWT obrigatório).
-- Alterações: bloqueio de autoaprovação/autorrejeição e idempotência por workspace.
+- Edge Function: `swiri-ops` v4 (JWT obrigatório).
+- Alterações: fluxo normal de aprovação para `owner`/`admin`, inclusive autoaprovação; idempotência por workspace; execução continua exclusivamente manual.
