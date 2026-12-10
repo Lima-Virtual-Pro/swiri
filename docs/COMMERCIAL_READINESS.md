@@ -24,7 +24,10 @@
 | Scoring | Determinístico | Explicabilidade, documentação de pesos e validação com dados rotulados |
 | Playbooks | Proposta e aprovação humana | Executor seguro, allowlist, aprovação, idempotência, timeout, rollback e evidência |
 | Auditoria | Implementado/observado | Verificação independente de cadeia, controles de acesso e retenção |
-| SWIRI Reports | Planejado | Relatórios executivos/técnicos, agendamento, histórico, exportação e integridade |
+| SWIRI Reports | Implementação inicial | Relatórios executivos/técnicos, agendamento, histórico, exportação e integridade |
+| Relatórios operacionais | Implementação inicial | Exportação JSON/CSV e impressão/PDF a partir dos dados carregados; validar limites de histórico e testes com volume real |
+| System Health | Primeira camada implementada | Sondas server-side, histórico, alertas, métricas e SLOs |
+| Trust Center | Documentação inicial | Publicação, revisão jurídica/técnica e atualização contínua |
 | System Health | Primeira camada implementada | Sondas server-side, histórico, alertas, métricas e SLOs |
 | Trust Center | Documentação inicial | Publicação, revisão jurídica/técnica e atualização contínua |
 | SBOM e vulnerabilidades | Pendente | SBOM por release, scanner de dependências e política de correção |
@@ -74,3 +77,20 @@ Não usar expressões como “certificado”, “100% seguro”, “compatível 
 - Sucesso/falha de playbooks.
 - Disponibilidade e taxa de erro.
 - Clientes ativos, MRR/ARR, churn e margem bruta.
+
+
+## Atualização de implantação — 10/12/2026
+
+- Adicionado módulo **SWIRI Reports** com exportação local de JSON, CSV e visualização para impressão/PDF.
+- O relatório informa o workspace e a quantidade de registros carregados em cada conjunto.
+- A exportação é limitada ao conjunto atualmente carregado no cliente; não deve ser tratada como extração integral do banco.
+- O fluxo de resposta permanece **manual_only**. Aprovar uma proposta ou roteiro não executa comandos externos.
+- A URL de ingestão GitHub é lida de Actions Variables (`vars.SWIRI_INGEST_URL`); o token é lido de Actions Secrets (`secrets.SWIRI_INGEST_TOKEN`).
+
+## Observações da auditoria Supabase — 10/12/2026
+
+O projeto Supabase utilizado é compartilhado com outros aplicativos Lima Virtual. Por isso, nenhuma configuração global de Auth foi alterada nesta implantação.
+
+- A tabela `swiri_integration_credentials` está com RLS habilitado e sem permissões diretas de SELECT/INSERT para `anon` e `authenticated`; o acesso de serviço permanece disponível ao `service_role`. O achado do advisor sobre ausência de políticas não equivale, isoladamente, a exposição pública.
+- O advisor identificou proteção contra senhas vazadas desabilitada e opções MFA insuficientes no projeto compartilhado. A decisão de habilitar controles globais requer janela e avaliação de impacto sobre os demais aplicativos.
+- O isolamento lógico das tabelas SWIRI utiliza políticas vinculadas à função `private.swiri_has_access`; ainda exige teste negativo com duas contas/workspaces independentes antes de ser declarado homologado.
