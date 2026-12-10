@@ -413,7 +413,7 @@
           <div class="card"><h3>Incidentes ativos</h3><div class="metric red" id="mActive">—</div><div class="metric-sub">Workspace autenticado</div></div>
           <div class="card"><h3>Aprovações pendentes</h3><div class="metric amber" id="mPending">—</div><div class="metric-sub">Aguardando decisão humana</div></div>
           <div class="card"><h3>Ações auto-executadas</h3><div class="metric green" id="mAuto">0</div><div class="metric-sub">Execução externa desabilitada</div></div>
-          <div class="card"><h3>Score de confiança médio</h3><div class="metric cyan" id="mConf">—</div><div class="metric-sub">Média das detecções reais</div></div>
+          <div class="card"><h3>Confiança técnica (não calibrada)</h3><div class="metric cyan" id="mConf">—</div><div class="metric-sub">Placeholder neutro; não é probabilidade</div></div>
         </div>
 
         <div class="grid grid-2">
@@ -511,8 +511,8 @@
         <div class="card" style="padding:0;overflow:hidden"><table><thead><tr><th>Ativo</th><th>Tipo</th><th>Ambiente</th><th>Criticidade</th><th>Exposição</th><th>Última observação</th></tr></thead><tbody id="assetTable"></tbody></table></div>
       </div>
       <div class="page" id="page-detections">
-        <h2 class="page-title">Detecções e Correlação</h2><p class="page-desc">Detecções calculadas sobre eventos reais. Regras começam desativadas até o mapeamento da fonte.</p>
-        <div class="card" style="padding:0;overflow:hidden;margin-bottom:16px"><table><thead><tr><th>Detecção</th><th>Severidade</th><th>Risco</th><th>Confiança</th><th>Ocorrências</th><th>Status</th></tr></thead><tbody id="detectionTable"></tbody></table></div>
+        <h2 class="page-title">Detecções e Correlação</h2><p class="page-desc">Detecções calculadas sobre eventos recebidos. Risco é índice determinístico de prioridade; confiança provisória não é probabilidade calibrada. Regras devem ser testadas com payloads reais.</p>
+        <div class="card" style="padding:0;overflow:hidden;margin-bottom:16px"><table><thead><tr><th>Detecção</th><th>Severidade</th><th>Risco heurístico</th><th>Confiança provisória*</th><th>Ocorrências</th><th>Status</th></tr></thead><tbody id="detectionTable"></tbody></table></div>
         <div class="card"><h3>Regras de detecção</h3><div id="ruleList"></div></div>
       </div>
       <div class="page" id="page-playbooks"><h2 class="page-title">Playbooks e Resposta Controlada</h2><p class="page-desc">Roteiros de investigação sujeitos à aprovação. Aprovação não executa comandos externos.</p><div id="playbookList" class="grid grid-2"></div></div>
