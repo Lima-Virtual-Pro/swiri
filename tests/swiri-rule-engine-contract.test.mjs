@@ -34,6 +34,29 @@ function isSyntheticEvent(event) {
   return marked || ["synthetic","test","fixture"].includes(String(p.evidence_class || "").toLowerCase()) ||
     String(event?.source || "").toLowerCase().startsWith("swiri-test:");
 }
+function conditionLeaves(value,prefix="") {
+  if (value && typeof value === "object" && !Array.isArray(value))
+    return Object.entries(value).flatMap(([key,v])=>conditionLeaves(v,prefix?prefix+"."+key:key));
+  return prefix ? [prefix] : [];
+}
+function readPath(value,path) {
+  let current=value;
+  for (const part of path.split(".")) {
+    if (!current || typeof current !== "object" || !Object.hasOwn(current,part)) return {exists:false};
+    current=current[part];
+  }
+  return {exists:true,value:current};
+}
+function diagnose(rule,events) {
+  const typed=events.filter(e=>e.event_type===rule.event_type);
+  const accepted=typed.filter(e=>!rule.source_pattern||String(e.source||"").toLowerCase().includes(rule.source_pattern.toLowerCase()));
+  const matched=accepted.filter(e=>matches(rule,e));
+  const paths=conditionLeaves(rule.match_conditions);
+  const missing=paths.filter(path=>accepted.some(e=>!readPath(e.payload||{},path).exists));
+  const mismatched=paths.filter(path=>accepted.some(e=>{const a=readPath(e.payload||{},path),x=readPath(rule.match_conditions,path);return a.exists&&!contains(a.value,x.value);}));
+  return {type_events:typed.length,source_mismatch_events:typed.length-accepted.length,sample_events:accepted.length,matched_events:matched.length,missing,mismatched,diagnostic:!typed.length?"no_event_type_sample":!accepted.length?"source_pattern_mismatch":matched.length?"observed_match":missing.length?"payload_field_missing":"payload_value_mismatch"};
+}
+
 const rules = [
   ["ai-prompt-injection","ai.prompt_injection",null,{risk_indicator:"suspicious"}],
   ["cloud-credential-abuse","cloud.credential_use",null,{risk_indicator:"suspicious"}],
@@ -80,4 +103,19 @@ test("nested matching requires expected keys and values", () => {
   assert.equal(contains({security:{state:"alert",actor:"bot"}},{security:{state:"alert"}}),true);
   assert.equal(contains({security:{state:"ok",actor:"bot"}},{security:{state:"alert"}}),false);
   assert.equal(contains({security:null},{security:{state:"alert"}}),false);
+});
+
+test("3.6.1 diagnostics distinguish source mismatch from payload gaps",()=>{
+ const rule={event_type:"github.repository.activity",source_pattern:"generic-webhook",match_conditions:{event_name:"secret_scanning_alert"}};
+ const source=diagnose(rule,[{event_type:rule.event_type,source:"github-app",payload:{event_name:"secret_scanning_alert"}}]);
+ assert.equal(source.diagnostic,"source_pattern_mismatch");
+ assert.equal(source.source_mismatch_events,1);
+ const missing=diagnose(rule,[{event_type:rule.event_type,source:"generic-webhook",payload:{action:"secret_scanning_alert"}}]);
+ assert.equal(missing.diagnostic,"payload_field_missing");
+ assert.deepEqual(missing.missing,["event_name"]);
+ const mismatch=diagnose(rule,[{event_type:rule.event_type,source:"generic-webhook",payload:{event_name:"push"}}]);
+ assert.equal(mismatch.diagnostic,"payload_value_mismatch");
+ assert.deepEqual(mismatch.mismatched,["event_name"]);
+ const match=diagnose(rule,[{event_type:rule.event_type,source:"generic-webhook",payload:{event_name:"secret_scanning_alert"}}]);
+ assert.equal(match.diagnostic,"observed_match");
 });
