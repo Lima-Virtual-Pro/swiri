@@ -994,7 +994,7 @@ function renderQaActionPlan(v){
  const items=[];
  const pendingIntegrations=(integrations||[]).filter(x=>x.status!=="active");
  const baseline=v?.baseline||{},graph=v?.graph||{},routine=v?.routine_event_groups||[];
- const routineCount=routine.reduce((n,x)=>n+Number(x.count||0),0);
+ const routineCount=routine.reduce((n,x)=>n+Number(x.routine_count||0),0);
  const missing=v?.rules_without_sample||[],noMatch=v?.rules_with_sample_but_no_match||[];
  const detections=Number(v?.detection_stats?.total||0);
  const addItem=(title,detail)=>items.push({title,detail});
