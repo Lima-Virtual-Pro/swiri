@@ -935,9 +935,10 @@ function renderIntelligenceSelectors(){
  as.innerHTML='<option value="">Selecione um ativo</option>'+assets.map(x=>'<option value="'+esc(x.id)+'">'+esc((x.name||x.asset_key)+" · "+(x.criticality||"sem criticidade"))+'</option>').join("");
  if(previous)ev.value=previous;if(oldAsset)as.value=oldAsset;
  ["depSource","depTarget"].forEach(id=>{const el=$("#"+id);if(el){const old=el.value;el.innerHTML='<option value="">Selecione</option>'+assets.map(x=>'<option value="'+esc(x.id)+'">'+esc((x.name||x.asset_key)+" · "+(x.criticality||"sem criticidade"))+'</option>').join("");if(old)el.value=old;}});
+ $("#intelEvents").textContent=String(behaviorObservations.length);
+ $("#intelBaselines").textContent=String(behaviorProfiles.filter(x=>x.baseline_status==="active").length);
+ $("#intelReviews").textContent=String(behaviorObservations.filter(x=>Number(x.anomaly_score)>=50).length);
  $("#intelDeps").textContent=String(dependencies.length);
- $("#intelEvents").textContent=String(document.querySelectorAll("#intelBehaviorResult [data-observation]").length);
- $("#intelDeps").textContent="—";
 }
 $("#intelAnalyzeBtn").onclick=async()=>{
  const b=$("#intelAnalyzeBtn"),eventId=$("#intelEventSelect").value;if(!eventId)return notice("Selecione um evento de telemetria.","warn");
@@ -960,7 +961,7 @@ $("#intelSimulateBtn").onclick=async()=>{
  const b=$("#intelSimulateBtn"),assetId=$("#intelAssetSelect").value;if(!assetId)return notice("Selecione o ativo de origem.","warn");
  b.disabled=true;$("#intelImpactResult").textContent="Percorrendo dependências e calculando impacto…";
  try{const r=await intelligenceRequest({action:"simulate_impact",asset_id:assetId});const x=r.result;
- $("#intelImpactResult").innerHTML='<b>Índice de impacto:</b> '+x.impact_index+'/100<br><b>Ativos afetados:</b> '+x.direct_and_transitive_affected+'<br><b>Profundidade máxima:</b> '+x.maximum_depth+'<br><b>Ciclos evitados:</b> '+x.cycles_detected+'<br><b>Arestas analisadas:</b> '+x.graph_edges_considered;
+ $("#intelImpactResult").innerHTML='<b>Status:</b> '+esc(x.status)+'<br><b>Índice de impacto:</b> '+x.impact_index+'/100<br><b>Ativos afetados:</b> '+x.direct_and_transitive_affected+'<br><b>Profundidade máxima:</b> '+x.maximum_depth+'<br><b>Ciclos evitados:</b> '+x.cycles_detected+'<br><b>Arestas analisadas:</b> '+x.graph_edges_considered;
  $("#intelImpactTable").innerHTML=x.affected.length?x.affected.map(a=>'<tr><td>'+esc(a.name||a.asset_key)+'</td><td>'+esc(a.criticality)+'</td><td>'+esc(a.depth)+'</td><td>'+esc(a.confidence)+'</td><td>'+esc(a.impact_score)+'/100</td></tr>').join(""):'<tr><td colspan="5">Nenhum ativo dependente cadastrado para este cenário.</td></tr>';
  $("#intelEvidenceSummary").textContent="Cenário hipotético: indisponibilidade de "+(x.root.name||x.root.key)+". Limites: "+x.limitations.join(" ");
  log("Digital Twin Graph: "+x.direct_and_transitive_affected+" ativos potencialmente afetados; índice "+x.impact_index+"/100.","t-info");
