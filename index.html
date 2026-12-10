@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="referrer" content="no-referrer">
-<title>SWIRI — Security Web Intelligent Response Interface</title>
+<title>SWIRI 3.2 — Security Web Intelligent Response Interface</title>
 <meta name="author" content="Nailson Lima">
-<meta name="swiri-build" content="2026.12.10.4">
+<meta name="swiri-build" content="2026.12.10.5">
 <meta name="description" content="SWIRI — Plataforma inteligente de resposta a incidentes de segurança cibernética. Copyright © 2026 Nailson Lima.">
 <style>
   :root{
@@ -410,6 +410,7 @@
         <p class="page-desc">Capacidades analíticas ampliadas que alimentam a camada de inteligência do SWIRI.</p>
         <div class="grid grid-2" id="engineGrid"></div>
         <div class="card engine-diagnostics" id="engineDiagnostics" aria-live="polite"><h3>Diagnóstico da execução</h3><p class="page-desc">Execute o ciclo para conferir eventos, regras avaliadas, correspondências, detecções novas e falhas.</p><div class="grid grid-4" id="engineMetrics"><div><b>—</b><small>Eventos consultados</small></div><div><b>—</b><small>Regras avaliadas</small></div><div><b>—</b><small>Detecções novas</small></div><div><b>—</b><small>Falhas</small></div></div><p class="engine-desc" id="engineDiagnosticNote">Nenhuma execução nesta sessão.</p></div>
+        <div class="card" id="engineIntelPanel" style="margin-top:16px"><h3>Inteligência contextual — GitHub</h3><p class="page-desc">Perfil de atividade baseado nos eventos carregados e no contexto retornado pelo analisador. Não transforma atividade normal em incidente.</p><div class="grid grid-4" id="engineIntelMetrics"><div><b>—</b><small>Eventos GitHub</small></div><div><b>—</b><small>Atores</small></div><div><b>—</b><small>Repositórios</small></div><div><b>—</b><small>Revisões sugeridas</small></div></div><p id="engineIntelSummary" class="engine-desc" style="margin-top:12px">Execute o ciclo para gerar o perfil contextual.</p></div>
         <div style="margin-top:20px">
           <button class="btn btn-primary" onclick="runAllEngines()">▶ Executar ciclo completo de análise</button>
           <button class="btn btn-ghost" onclick="resetEngines()">↺ Reiniciar motores</button>
@@ -689,7 +690,7 @@ const engineState={};
 const engineCatalog=[
  {id:"correlation",name:"Correlação de Eventos",desc:"Agrupa telemetria por origem e tipo de evento."},
  {id:"heuristics",name:"Análise Heurística",desc:"Executa regras habilitadas no backend sobre cada evento."},
- {id:"ueba",name:"Detecção de Anomalias (UEBA)",desc:"Indisponível: baseline comportamental ainda não implementado."},
+ {id:"ueba",name:"Contexto Comportamental (UEBA)",desc:"Perfil contextual de atividade GitHub; baseline estatístico contínuo ainda não implementado."},
  {id:"scoring",name:"Scoring de Risco e Confiança",desc:"Lê detecções persistidas e seus scores determinísticos."},
  {id:"playbooks",name:"Geração e Governança de Playbooks",desc:"Consulta roteiros e propostas; não executa ações externas."},
  {id:"impact",name:"Contexto de Impacto (Digital Twin)",desc:"Consulta inventário; simulação de dependências ainda não implementada."}
@@ -798,19 +799,30 @@ async function runAllEngines(){
  engineCycleRunning=true;
  const runButton=document.querySelector('#page-engines .btn-primary');
  if(runButton)runButton.disabled=true;
- const metrics={events:0,rules:0,created:0,errors:0,duplicates:0,matched:0};
+ const metrics={events:0,rules:0,created:0,errors:0,duplicates:0,matched:0,uncovered:0,contextual:0,review:0};
  renderEngineMetrics({note:"Execução iniciada; métricas serão atualizadas com respostas do backend."});
  engineCatalog.forEach(x=>setEngine(x.id,"idle",0,0,"Aguardando."));
  try{
   setEngine("correlation","running",0,10,"Consultando até 100 eventos");
-  const eventsResult=await sb.from("swiri_telemetry_events").select("id,source,event_type,observed_at").eq("workspace_id",workspace.id).order("observed_at",{ascending:false}).limit(100);
+  const eventsResult=await sb.from("swiri_telemetry_events").select("id,source,event_type,observed_at,payload").eq("workspace_id",workspace.id).order("observed_at",{ascending:false}).limit(100);
   if(eventsResult.error)throw eventsResult.error;
   const events=eventsResult.data||[];metrics.events=events.length;
   const clusters=new Set(events.map(e=>String(e.source||"unknown")+"|"+String(e.event_type||"unknown")));
   setEngine("correlation","done",events.length,100,clusters.size+" grupos origem/tipo");
   log("Correlação exploratória: "+events.length+" eventos; "+clusters.size+" grupos por origem/tipo.","t-ok");
+  const gh=events.filter(e=>e.event_type==="github.repository.activity");
+  const actors=new Set(gh.map(e=>String(e.payload?.actor||"")).filter(Boolean));
+  const repos=new Set(gh.map(e=>String(e.payload?.repository||"")).filter(Boolean));
+  const refs=new Set(gh.map(e=>String(e.payload?.ref||"")).filter(Boolean));
+  const commits=gh.map(e=>String(e.payload?.commit_sha||"")).filter(Boolean);
+  const commitCounts=new Map();commits.forEach(x=>commitCounts.set(x,(commitCounts.get(x)||0)+1));
+  const repeatedCommits=[...commitCounts.values()].filter(n=>n>1).reduce((a,n)=>a+n-1,0);
+  const minuteBuckets=new Map();gh.forEach(e=>{const t=Date.parse(e.observed_at||"");if(Number.isFinite(t)){const k=Math.floor(t/60000);minuteBuckets.set(k,(minuteBuckets.get(k)||0)+1);}});
+  const peakMinute=Math.max(0,...minuteBuckets.values());
+  $("#engineIntelMetrics").innerHTML=[gh.length,actors.size,repos.size,0].map((v,i)=>"<div><b>"+esc(v)+"</b><small>"+["Eventos GitHub","Atores","Repositórios","Revisões sugeridas"][i]+"</small></div>").join("");
+  $("#engineIntelSummary").textContent=gh.length?"Refs distintas: "+refs.size+" · commits repetidos no conjunto carregado: "+repeatedCommits+" · pico observado: "+peakMinute+" evento(s)/min. Perfil descritivo; não equivale a baseline UEBA nem a alerta confirmado.":"Nenhum evento GitHub no conjunto consultado.";
   if(events.length){
-   setEngine("heuristics","running",0,2,"Chamando analisador por evento");
+   setEngine("heuristics","running",0,2,"Chamando analisador contextual por evento");
    let analyzed=0,errors=0;
    for(const ev of events){
     try{
@@ -825,21 +837,24 @@ async function runAllEngines(){
      metrics.created+=created;
      metrics.matched+=Math.max(0,Number(result.matches_created||0));
      metrics.duplicates+=Math.max(0,Number(result.matches_existing||0));
-     if(result.evaluated_rules===0)log("Evento "+String(ev.id).slice(0,8)+": nenhuma regra habilitada para o tipo "+String(ev.event_type)+".","t-warn");
+     if(result.evaluated_rules===0)metrics.uncovered++;
+     if(result.context?.profile==="github_repository_activity"){metrics.contextual++;if(result.context.review_recommended)metrics.review++;}
     }catch(error){errors++;metrics.errors++;log("Falha no evento "+String(ev.id).slice(0,8)+": "+(error.message||String(error)),"t-warn");}
     setEngine("heuristics","running",analyzed,Math.round((analyzed+errors)/events.length*95),metrics.rules+" regras avaliadas; "+metrics.created+" detecções novas");
     renderEngineMetrics({...metrics,note:"Analisados "+analyzed+"/"+events.length+" eventos; "+errors+" falhas. Respostas de análise apenas."});
    }
    setEngine("heuristics",errors?"failed":"done",analyzed,Math.round(analyzed/events.length*100),metrics.rules+" avaliações de regras; "+metrics.created+" novas; "+errors+" falhas");
   }else setEngine("heuristics","blocked",0,0,"Sem telemetria para analisar");
-  setEngine("ueba","blocked",0,0,"Baseline/UEBA não implementado");
+  setEngine("ueba","context",gh.length,100,"Perfil contextual GitHub; baseline UEBA contínuo pendente");
+  $("#engineIntelMetrics").innerHTML=[gh.length,actors.size,repos.size,metrics.review].map((v,i)=>"<div><b>"+esc(v)+"</b><small>"+["Eventos GitHub","Atores","Repositórios","Revisões sugeridas"][i]+"</small></div>").join("");
+  $("#engineIntelSummary").textContent="Cobertura de regras: "+(metrics.events-metrics.uncovered)+" evento(s) com regra aplicável; "+metrics.uncovered+" sem cobertura. Contexto GitHub analisado: "+metrics.contextual+"; revisões sugeridas: "+metrics.review+". Atividade normal não foi convertida em detecção.";
   await load();
   setEngine("scoring","done",detections.length,100,detections.length+" detecções carregadas após sincronização");
   setEngine("playbooks","context",runs.length+playbooks.length,100,"Governança manual; sem execução externa");
   setEngine("impact","context",assets.length,100,assets.length+" ativos consultados; sem simulação");
   renderEngineMetrics({...metrics,note:"Persistidas/carregadas: "+detections.length+" detecções visíveis. Correspondências novas nesta execução: "+metrics.created+". Repetições ignoradas pelo backend não são contabilizadas como novas."});
-  log("Ciclo: "+metrics.events+" eventos; "+metrics.rules+" avaliações de regras; "+metrics.created+" detecções novas; "+metrics.errors+" falhas; "+detections.length+" detecções carregadas.","t-info");
-  notice("Ciclo concluído. Confira a reconciliação entre detecções novas e detecções carregadas.");
+  log("Ciclo: "+metrics.events+" eventos; "+metrics.rules+" avaliações de regras; "+metrics.created+" detecções novas; "+metrics.errors+" falhas; "+metrics.uncovered+" eventos sem regra; "+metrics.review+" revisões contextuais; "+detections.length+" detecções carregadas.","t-info");
+  notice("Ciclo concluído. Inteligência contextual e cobertura de regras atualizadas.");
  }catch(error){
   metrics.errors++;
   renderEngineMetrics({...metrics,note:"Execução interrompida: "+(error?.message||String(error))});
@@ -906,7 +921,7 @@ $("#runQaBtn").onclick=async()=>{
  if(session&&workspace?.id){
    try{
      const result=await sb.from("swiri_qa_runs").insert({
-       workspace_id:workspace.id,suite:"SWIRI 2.0 — readiness baseline",
+       workspace_id:workspace.id,suite:"SWIRI 3.2 — readiness baseline",
        status:failed?"failed":"passed",initiated_by:user.id,
        checks_total:checks.length,checks_passed:passed,checks_failed:failed,
        findings:checks,
