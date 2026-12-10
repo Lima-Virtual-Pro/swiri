@@ -19,7 +19,7 @@ Os documentos são informativos e devem ser conferidos contra a identidade jurí
 ## SWIRI 3.7.0 — homologação
 
 - Console web versionado como 3.7.0, com plano de remediação dinâmico no painel QA.
-- Motor `swiri-analyze` versão implantada 11: grupos de eventos identificam `push` e `workflow_dispatch` do GitHub como atividade operacional, sem tratá-los como incidentes nem contabilizá-los como eventos de segurança não mapeados.
+- Motor `swiri-analyze` versão implantada 12: grupos de eventos identificam `push` e `workflow_dispatch` do GitHub como atividade operacional, sem tratá-los como incidentes nem contabilizá-los como eventos de segurança não mapeados.
 - Regras específicas de segurança permanecem restritas a tipos e condições próprios; não foi criada regra genérica para forçar correspondências.
 - Baseline UEBA, dependências do Digital Twin, fontes pendentes e detecções sem evidência permanecem como bloqueios explícitos.
 - [Notas de versão e critérios de homologação 3.7.0](SWIRI_3.7.0_HOMOLOGACAO.md).
