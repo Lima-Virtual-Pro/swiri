@@ -1,0 +1,16 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+const edge=readFileSync(new URL("../supabase/functions/swiri-assistant/index.ts",import.meta.url),"utf8");
+const ui=readFileSync(new URL("../swiri-assistant.js",import.meta.url),"utf8");
+test("assistente exige JWT válido e autorização do workspace",()=>{assert.match(edge,/Bearer /);assert.match(edge,/auth\.getUser/);assert.match(edge,/Workspace não autorizado/);});
+test("segredo Gemini nunca é enviado ao frontend",()=>{assert.match(edge,/GEMINI_API_KEY/);assert.doesNotMatch(ui,/GEMINI_API_KEY|AIza[0-9A-Za-z_-]{20,}/);});
+test("assistente é estritamente somente leitura",()=>{assert.match(edge,/read_only:true/);assert.doesNotMatch(edge,/\.insert\(|\.update\(|\.delete\(/);});
+test("consultas selecionam colunas explícitas e limitadas",()=>{assert.match(edge,/select\(cfg\.select\)/);assert.match(edge,/\.limit\(10\)/);assert.doesNotMatch(edge,/\.select\("\*"\)/);});
+test("limite de entrada é verificado antes da sanitização",()=>{assert.match(edge,/rawMessage\.length>4000/);});
+test("modelo principal e contingência são configuráveis",()=>{assert.match(edge,/SWIRI_GEMINI_MODEL/);assert.match(edge,/SWIRI_GEMINI_FALLBACK_MODEL/);assert.match(edge,/gemini-3\.8-flash/);assert.match(edge,/gemini-3\.5-flash-lite/);});
+test("contingência limitada e timeout por tentativa",()=>{assert.match(edge,/AbortSignal\.timeout\(timeoutMs\)/);assert.match(edge,/11000/);assert.match(edge,/\[404,429,500,502,503,504\]/);});
+test("CORS usa lista de origens autorizadas",()=>{assert.match(edge,/SWIRI_ALLOWED_ORIGINS/);assert.match(edge,/Origem não autorizada/);assert.doesNotMatch(edge,/Access-Control-Allow-Origin.*\* /);});
+test("resposta registra modelo, latência e qualidade de fontes",()=>{assert.match(edge,/latency_ms/);assert.match(edge,/context_sources/);assert.match(edge,/evidence_mode:true/);});
+test("UI apresenta estado responsivo e mensagens acessíveis",()=>{assert.match(ui,/100dvh/);assert.match(ui,/aria-live/);assert.match(ui,/fallback_used/);});
+test("UI chama endpoint protegido do SWIRI",()=>{assert.match(ui,/functions\/v1\/swiri-assistant/);assert.match(ui,/storageKey:"swiri-auth-v1"/);});
