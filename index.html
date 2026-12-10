@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <title>SWIRI — Security Web Intelligent Response Interface</title>
 <meta name="author" content="Nailson Lima">
-<meta name="swiri-build" content="2026.12.09.4">
+<meta name="swiri-build" content="2026.12.10.1">
 <meta name="description" content="SWIRI — Plataforma inteligente de resposta a incidentes de segurança cibernética. Copyright © 2026 Nailson Lima.">
 <style>
   :root{
@@ -347,6 +347,7 @@
       <div class="nav-item" data-page="detections"><span class="ico">⌁</span><span class="label">Detecções</span></div>
       <div class="nav-item" data-page="playbooks"><span class="ico">⚙</span><span class="label">Playbooks</span></div>
       <div class="nav-item" data-page="qa"><span class="ico">✓</span><span class="label">QA / Homologação</span></div>
+      <div class="nav-item" data-page="health"><span class="ico">◉</span><span class="label">System Health</span></div>
       <div class="nav-item" data-page="legal"><span class="ico">§</span><span class="label">Termos e Privacidade</span></div>
     </nav>
 
@@ -470,6 +471,32 @@
         <div class="card" style="padding:0;overflow:hidden"><table><thead><tr><th>Suite</th><th>Estado</th><th>Aprovados</th><th>Falhas</th><th>Data</th></tr></thead><tbody id="qaHistory"></tbody></table></div>
       </div>
  
+      <div class="page" id="page-health">
+        <h2 class="page-title">SWIRI System Health</h2>
+        <p class="page-desc">Visão de prontidão operacional baseada nos dados carregados do workspace. Indicadores não substituem pentest, auditoria independente ou teste de recuperação.</p>
+        <div class="grid grid-4" style="margin-bottom:16px">
+          <div class="card"><h3>Workspace</h3><div class="metric cyan" id="healthWorkspace">—</div><div class="metric-sub">Contexto autenticado</div></div>
+          <div class="card"><h3>Fontes cadastradas</h3><div class="metric" id="healthSources">—</div><div class="metric-sub">Integrações deste workspace</div></div>
+          <div class="card"><h3>Fontes com evento</h3><div class="metric green" id="healthReporting">—</div><div class="metric-sub">Possuem último recebimento</div></div>
+          <div class="card"><h3>Último QA</h3><div class="metric amber" id="healthQa">—</div><div class="metric-sub">Resultado registrado</div></div>
+        </div>
+        <div class="card" style="margin-bottom:16px">
+          <h3>Verificações operacionais</h3>
+          <table><thead><tr><th>Controle</th><th>Estado</th><th>Critério / observação</th></tr></thead><tbody id="healthTable"></tbody></table>
+        </div>
+        <div class="card">
+          <h3>Controles que exigem validação externa</h3>
+          <p class="page-desc" style="margin:8px 0">Estes itens não são declarados como aprovados pelo painel. Devem ser comprovados por evidências e testes específicos.</p>
+          <ul style="padding-left:20px;color:var(--text-dim);font-size:12px;line-height:1.9">
+            <li>Pentest independente e plano de correção de vulnerabilidades.</li>
+            <li>Teste documentado de backup e restauração, com RPO/RTO.</li>
+            <li>Revisão de RLS, segregação entre workspaces e permissões administrativas.</li>
+            <li>Homologação do Collector em sistemas operacionais suportados.</li>
+            <li>Teste ponta a ponta de ingestão, análise, aprovação, execução e auditoria.</li>
+          </ul>
+        </div>
+      </div>
+
       <div class="page" id="page-legal">
         <h2 class="page-title">Termos, Privacidade e Direitos</h2>
         <p class="page-desc">Documentos do SWIRI para leitura dentro da aplicação. Última revisão: 09/12/2026.</p>
@@ -597,7 +624,7 @@ if(take(0))dash=take(0);else log("Dashboard: "+jobs[0].reason.message,"t-crit");
 assets=take(1)||[];integrations=take(2)||[];detections=take(3)||[];rules=take(4)||[];playbooks=take(5)||[];runs=take(6)||[];qa=take(7)||[];
 const ar=take(8);audit=ar&&!ar.error?(ar.data||[]):[];
 render();status("Backend conectado",true);log("Sincronizados "+dash.incidents.length+" incidentes, "+dash.telemetry.length+" eventos e "+detections.length+" detecções.","t-ok");}
-function render(){renderDash();renderIncidents();renderApprovals();renderEngines();renderAudit();renderIntegrations();renderAssets();renderDetections();renderRules();renderPlaybooks();renderQa();}
+function render(){renderDash();renderIncidents();renderApprovals();renderEngines();renderAudit();renderIntegrations();renderAssets();renderDetections();renderRules();renderPlaybooks();renderQa();renderHealth();}
 function renderDash(){const inc=dash.incidents||[],act=dash.actions||[];$("#mActive").textContent=dash.totals?.active_incidents??inc.filter(x=>!["resolved","closed"].includes(x.status)).length;$("#mPending").textContent=act.filter(x=>x.status==="proposed").length+runs.filter(x=>x.status==="proposed").length;$("#mAuto").textContent="0";const c=detections.map(x=>Number(x.confidence));$("#mConf").textContent=c.length?(c.reduce((a,b)=>a+b,0)/c.length).toFixed(2):"—";const counts={critical:0,high:0,medium:0,low:0};inc.filter(x=>!["resolved","closed"].includes(x.status)).forEach(x=>counts[x.severity]++);const total=Math.max(1,Object.values(counts).reduce((a,b)=>a+b,0));$("#severityDistribution").innerHTML=Object.entries(counts).map(([k,v])=>'<div><div class="engine-stat"><span>'+sev(k)+'</span><span>'+v+'</span></div><div class="progress"><div style="width:'+(v/total*100)+'%;background:'+(k==="critical"?"var(--critical)":k==="high"?"var(--alert)":k==="medium"?"#d4a72c":"var(--success)")+'"></div></div></div>').join("");}
 function renderIncidents(){const tb=$("#incidentTable");tb.innerHTML="";const rows=dash.incidents||[];if(!rows.length){tb.innerHTML='<tr><td colspan="6">Nenhum incidente registrado.</td></tr>';$("#navIncBadge").textContent="0";return;}rows.forEach(i=>{const tr=document.createElement("tr");tr.innerHTML='<td class="mono">'+esc(i.id.slice(0,8))+'</td><td>'+esc(i.title)+'<div class="engine-desc">'+esc(i.description||"")+'</div></td><td><span class="badge '+esc(i.severity)+'">'+sev(i.severity)+'</span></td><td>'+(i.confidence==null?"—":Number(i.confidence).toFixed(2))+'</td><td>'+esc(i.status)+'</td><td><button class="btn btn-ghost btn-sm" data-inc="'+esc(i.id)+'">Analisar</button></td>';tb.appendChild(tr);});$("#navIncBadge").textContent=String(rows.filter(i=>!["resolved","closed"].includes(i.status)).length);tb.querySelectorAll("[data-inc]").forEach(b=>b.onclick=()=>openIncident(b.dataset.inc));}
 function renderApprovals(){const box=$("#approvalList");box.innerHTML="";const acts=(dash.actions||[]).filter(x=>x.status==="proposed"),pending=runs.filter(x=>x.status==="proposed");$("#navAppBadge").textContent=String(acts.length+pending.length);if(!acts.length&&!pending.length){box.innerHTML='<div class="card">Nenhuma aprovação pendente.</div>';return;}acts.forEach(a=>{const c=document.createElement("div");c.className="action-card";c.innerHTML='<b>'+esc(a.title)+'</b><p class="page-desc">'+esc(a.rationale||"")+'</p><button class="btn btn-success btn-sm" data-a="'+esc(a.id)+'" data-d="approve">Aprovar</button> <button class="btn btn-danger btn-sm" data-a="'+esc(a.id)+'" data-d="reject">Rejeitar</button>';box.appendChild(c);});pending.forEach(r=>{const p=playbooks.find(x=>x.id===r.playbook_id);const c=document.createElement("div");c.className="action-card";c.innerHTML='<b>Playbook: '+esc(p?.name||r.playbook_id)+'</b><p class="page-desc">Execução proposta em modo manual.</p><button class="btn btn-success btn-sm" data-r="'+esc(r.id)+'" data-d="approve">Aprovar roteiro</button> <button class="btn btn-danger btn-sm" data-r="'+esc(r.id)+'" data-d="reject">Rejeitar</button>';box.appendChild(c);});box.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>decideAction(b.dataset.a,b.dataset.d));box.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>decideRun(b.dataset.r,b.dataset.d));}
@@ -610,6 +637,26 @@ function renderAssets(){const tb=$("#assetTable");tb.innerHTML=assets.length?"":
 function renderDetections(){const tb=$("#detectionTable");tb.innerHTML=detections.length?"":'<tr><td colspan="6">Nenhuma detecção produzida. Ingira eventos e execute a análise.</td></tr>';detections.forEach(x=>{const tr=document.createElement("tr");tr.innerHTML='<td>'+esc(x.title)+'</td><td>'+sev(x.severity)+'</td><td>'+x.risk_score+'/100</td><td>'+Number(x.confidence).toFixed(2)+'</td><td>'+x.occurrence_count+'</td><td>'+esc(x.status)+'</td>';tb.appendChild(tr);});}
 function renderRules(){const box=$("#ruleList");box.innerHTML="";rules.forEach(r=>{const c=document.createElement("div");c.className="action-card";c.innerHTML='<b>'+esc(r.name)+'</b><div class="engine-desc">'+esc(r.description)+' · '+esc(r.event_type)+'</div><div class="engine-stat"><span>Score '+r.base_score+'/100 · v'+r.version+'</span><span>'+(r.enabled?"Ativa":"Desativada")+'</span></div><button class="btn btn-ghost btn-sm" data-rule="'+esc(r.id)+'" data-on="'+(!r.enabled)+'">'+(r.enabled?"Desativar":"Ativar")+'</button>';box.appendChild(c);});box.querySelectorAll("[data-rule]").forEach(b=>b.onclick=async()=>{const r=await sb.from("swiri_detection_rules").update({enabled:b.dataset.on==="true"}).eq("id",b.dataset.rule).eq("workspace_id",workspace.id);if(r.error)notice(r.error.message,"danger");else{notice("Regra atualizada.");await load();}});}
 function renderPlaybooks(){const box=$("#playbookList");box.innerHTML="";playbooks.forEach(p=>{const c=document.createElement("div");c.className="card";const steps=Array.isArray(p.definition)?p.definition:[];c.innerHTML='<h3>'+esc(p.category)+' · '+sev(p.risk_level)+'</h3><b>'+esc(p.name)+'</b><p class="page-desc">'+esc(p.description)+'</p><ol style="padding-left:20px">'+steps.map(s=>'<li>'+esc(s.action)+'</li>').join("")+'</ol><button class="btn btn-primary btn-sm" data-pb="'+esc(p.id)+'" '+(!p.enabled?"disabled":"")+'>Propor execução manual</button>';box.appendChild(c);});box.querySelectorAll("[data-pb]").forEach(b=>b.onclick=async()=>{try{const r=await ops("/playbook-runs",{workspace_id:workspace.id,playbook_id:b.dataset.pb});notice(r.note||"Proposta registrada.");await load();}catch(e){notice(e.message,"danger");}});}
+function renderHealth(){
+ const reporting=integrations.filter(x=>!!x.last_seen_at).length;
+ const active=integrations.filter(x=>x.status==="active").length;
+ const latest=qa[0]||null;
+ $("#healthWorkspace").textContent=workspace?.name?"OK":"—";
+ $("#healthSources").textContent=String(integrations.length);
+ $("#healthReporting").textContent=String(reporting);
+ $("#healthQa").textContent=latest?(latest.status==="passed"?"PASSOU":latest.status==="failed"?"FALHOU":"REGISTRADO"):"—";
+ const rows=[
+  ["Sessão e workspace",!!session&&!!workspace?.id,"Sessão autenticada e workspace selecionado."],
+  ["Backend e consultas",true,"A sincronização atual do workspace foi concluída; não representa SLA de disponibilidade."],
+  ["Fontes com credencial ativa",active>0,active+" fonte(s) ativa(s); credencial ativa não garante recebimento."],
+  ["Recebimento de telemetria",reporting>0,reporting+" fonte(s) com last_seen_at registrado."],
+  ["Eventos disponíveis para análise",(dash.telemetry||[]).length>0,(dash.telemetry||[]).length+" evento(s) retornados pelo dashboard."],
+  ["Detecções persistidas",detections.length>0,detections.length+" detecção(ões) carregadas."],
+  ["Último QA",!!latest,latest?"Resultado: "+latest.status+" · "+(latest.checks_passed||0)+"/"+(latest.checks_total||0)+" verificações aprovadas.":"Nenhuma execução registrada."],
+  ["Pentest / backup / RLS independente",null,"Não verificado pelo frontend; exige evidência externa."]
+ ];
+ $("#healthTable").innerHTML=rows.map(([name,ok,detail])=>'<tr><td>'+esc(name)+'</td><td><span class="badge '+(ok===true?"low":ok===false?"medium":"medium")+'">'+(ok===true?"OBSERVADO":ok===false?"ATENÇÃO":"NÃO VERIFICADO")+'</span></td><td>'+esc(detail)+'</td></tr>').join("");
+}
 function renderQa(){const tb=$("#qaHistory");tb.innerHTML=qa.length?"":'<tr><td colspan="5">Nenhum QA registrado.</td></tr>';qa.forEach(x=>{const tr=document.createElement("tr");tr.innerHTML='<td>'+esc(x.suite)+'</td><td>'+esc(x.status)+'</td><td>'+x.checks_passed+'/'+x.checks_total+'</td><td>'+x.checks_failed+'</td><td>'+dt(x.started_at)+'</td>';tb.appendChild(tr);});}
 function openIncident(id){const x=dash.incidents.find(i=>i.id===id);if(!x)return;$("#modalBox").innerHTML='<h3>'+esc(x.title)+'</h3><p>'+esc(x.description||"")+'</p><div class="field"><label>Nova ação proposta</label><input id="newActionTitle" maxlength="240"></div><div class="field"><label>Justificativa</label><textarea id="newActionWhy" rows="3"></textarea></div><div class="field"><label>Risco</label><select id="newActionRisk"><option>low</option><option selected>medium</option><option>high</option><option>critical</option></select></div><div class="modal-actions"><button class="btn btn-primary" id="saveAction">Registrar proposta</button><button class="btn btn-ghost" id="closeModal">Fechar</button></div>';$("#modalBg").classList.add("show");$("#closeModal").onclick=()=>$("#modalBg").classList.remove("show");$("#saveAction").onclick=async()=>{try{const r=await api("actions","POST",{workspace_id:workspace.id,incident_id:id,title:$("#newActionTitle").value,rationale:$("#newActionWhy").value,risk:$("#newActionRisk").value,confidence:Number(x.confidence||0.5),reversible:true,action_type:"manual_review"});notice(r.note||"Ação proposta.");$("#modalBg").classList.remove("show");await load();}catch(e){notice(e.message,"danger");}};}
 $("#modalBg").addEventListener("click",e=>{if(e.target.id==="modalBg")$("#modalBg").classList.remove("show");});
