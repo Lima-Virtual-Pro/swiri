@@ -65,7 +65,7 @@ class SecurityBaselineContractTests(unittest.TestCase):
         self.assertIn("pode conter dados pessoais", self.collector_docs)
 
     def test_readiness_matrix_has_no_escaped_line_break_or_duplicate_rows(self):
-        self.assertNotIn("\\\\n|", self.readiness)
+        self.assertNotIn("\\n|", self.readiness)
         rows = [line for line in self.readiness.splitlines() if line.startswith("| System Health |") or line.startswith("| Trust Center |")]
         self.assertEqual(rows.count("| System Health | Primeira camada implementada | Sondas server-side, histórico, alertas, métricas e SLOs |"), 1)
         self.assertEqual(rows.count("| Trust Center | Documentação inicial | Publicação, revisão jurídica/técnica e atualização contínua |"), 1)
