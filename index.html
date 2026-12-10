@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <title>SWIRI — Security Web Intelligent Response Interface</title>
 <meta name="author" content="Nailson Lima">
-<meta name="swiri-build" content="2026.12.10.1">
+<meta name="swiri-build" content="2026.12.10.3">
 <meta name="description" content="SWIRI — Plataforma inteligente de resposta a incidentes de segurança cibernética. Copyright © 2026 Nailson Lima.">
 <style>
   :root{
@@ -684,7 +684,24 @@ function render(){renderDash();renderIncidents();renderApprovals();renderEngines
 function renderDash(){const inc=dash.incidents||[],act=dash.actions||[];$("#mActive").textContent=dash.totals?.active_incidents??inc.filter(x=>!["resolved","closed"].includes(x.status)).length;$("#mPending").textContent=act.filter(x=>x.status==="proposed").length+runs.filter(x=>x.status==="proposed").length;$("#mAuto").textContent="0";const c=detections.map(x=>Number(x.confidence));$("#mConf").textContent=c.length?(c.reduce((a,b)=>a+b,0)/c.length).toFixed(2):"—";const counts={critical:0,high:0,medium:0,low:0};inc.filter(x=>!["resolved","closed"].includes(x.status)).forEach(x=>counts[x.severity]++);const total=Math.max(1,Object.values(counts).reduce((a,b)=>a+b,0));$("#severityDistribution").innerHTML=Object.entries(counts).map(([k,v])=>'<div><div class="engine-stat"><span>'+sev(k)+'</span><span>'+v+'</span></div><div class="progress"><div style="width:'+(v/total*100)+'%;background:'+(k==="critical"?"var(--critical)":k==="high"?"var(--alert)":k==="medium"?"#d4a72c":"var(--success)")+'"></div></div></div>').join("");}
 function renderIncidents(){const tb=$("#incidentTable");tb.innerHTML="";const rows=dash.incidents||[];if(!rows.length){tb.innerHTML='<tr><td colspan="6">Nenhum incidente registrado.</td></tr>';$("#navIncBadge").textContent="0";return;}rows.forEach(i=>{const tr=document.createElement("tr");tr.innerHTML='<td class="mono">'+esc(i.id.slice(0,8))+'</td><td>'+esc(i.title)+'<div class="engine-desc">'+esc(i.description||"")+'</div></td><td><span class="badge '+esc(i.severity)+'">'+sev(i.severity)+'</span></td><td>'+(i.confidence==null?"—":Number(i.confidence).toFixed(2))+'</td><td>'+esc(i.status)+'</td><td><button class="btn btn-ghost btn-sm" data-inc="'+esc(i.id)+'">Analisar</button></td>';tb.appendChild(tr);});$("#navIncBadge").textContent=String(rows.filter(i=>!["resolved","closed"].includes(i.status)).length);tb.querySelectorAll("[data-inc]").forEach(b=>b.onclick=()=>openIncident(b.dataset.inc));}
 function renderApprovals(){const box=$("#approvalList");box.innerHTML="";const acts=(dash.actions||[]).filter(x=>x.status==="proposed"),pending=runs.filter(x=>x.status==="proposed");$("#navAppBadge").textContent=String(acts.length+pending.length);if(!acts.length&&!pending.length){box.innerHTML='<div class="card">Nenhuma aprovação pendente.</div>';return;}acts.forEach(a=>{const c=document.createElement("div");c.className="action-card";c.innerHTML='<b>'+esc(a.title)+'</b><p class="page-desc">'+esc(a.rationale||"")+'</p><button class="btn btn-success btn-sm" data-a="'+esc(a.id)+'" data-d="approve">Aprovar</button> <button class="btn btn-danger btn-sm" data-a="'+esc(a.id)+'" data-d="reject">Rejeitar</button>';box.appendChild(c);});pending.forEach(r=>{const p=playbooks.find(x=>x.id===r.playbook_id);const ownProposal=r.proposed_by===user.id;const c=document.createElement("div");c.className="action-card";c.innerHTML='<b>Playbook: '+esc(p?.name||r.playbook_id)+'</b><p class="page-desc">Execução proposta em modo manual. Proponente: '+(ownProposal?"você":"outro operador")+'</p>'+'<button class="btn btn-success btn-sm" data-r="'+esc(r.id)+'" data-d="approve">Aprovar roteiro</button> <button class="btn btn-danger btn-sm" data-r="'+esc(r.id)+'" data-d="reject">Rejeitar</button>';box.appendChild(c);});box.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>decideAction(b.dataset.a,b.dataset.d));box.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>decideRun(b.dataset.r,b.dataset.d));}
-function renderEngines(){const data=[["Correlação de eventos","Análise de telemetria real.",dash.telemetry.length],["Regras heurísticas","Regras ativas e versionadas.",rules.filter(x=>x.enabled).length],["Indicadores comportamentais","Depende de fontes de identidade e baseline.",0],["Scoring de risco","Score da regra, criticidade e exposição.",detections.length],["Playbooks governados","Roteiros com aprovação humana.",playbooks.length],["Contexto de impacto","Inventário e exposição de ativos.",assets.length]];$("#engineGrid").innerHTML=data.map((x,i)=>'<div class="engine"><div class="engine-name">'+x[0]+'</div><div class="engine-desc">'+x[1]+'</div><div class="engine-stat"><span>Registros associados</span><b>'+x[2]+'</b></div></div>').join("");}
+const engineState={};
+const engineCatalog=[
+ {id:"correlation",name:"Correlação de Eventos",desc:"Agrupa telemetria por origem e tipo de evento."},
+ {id:"heuristics",name:"Análise Heurística",desc:"Executa regras habilitadas no backend sobre cada evento."},
+ {id:"ueba",name:"Detecção de Anomalias (UEBA)",desc:"Indisponível: baseline comportamental ainda não implementado."},
+ {id:"scoring",name:"Scoring de Risco e Confiança",desc:"Lê detecções persistidas e seus scores determinísticos."},
+ {id:"playbooks",name:"Geração e Governança de Playbooks",desc:"Consulta roteiros e propostas; não executa ações externas."},
+ {id:"impact",name:"Contexto de Impacto (Digital Twin)",desc:"Consulta inventário; simulação de dependências ainda não implementada."}
+];
+function setEngine(id,status,count,percent,detail){engineState[id]={status,count,percent,detail};renderEngines();}
+function renderEngines(){
+ $("#engineGrid").innerHTML=engineCatalog.map(x=>{
+  const st=engineState[x.id]||{status:"idle",count:0,percent:0,detail:"Aguardando execução."};
+  const labels={idle:"aguardando",running:"executando",done:"concluído",blocked:"indisponível",context:"contexto parcial",failed:"falhou"};
+  const cls=st.status==="done"?"low":st.status==="running"?"medium":st.status==="failed"?"high":"";
+  return '<div class="engine"><div class="engine-name">'+x.name+'</div><div class="engine-desc">'+x.desc+'</div><div class="engine-stat"><span class="badge '+cls+'">'+labels[st.status]+'</span><b>'+st.percent+'%</b></div><div class="progress"><div style="width:'+st.percent+'%"></div></div><div class="engine-stat"><span>Processados: '+st.count+'</span><span>'+esc(st.detail)+'</span></div></div>';
+ }).join("");
+}
 function renderAudit(){const tb=$("#auditTable");tb.innerHTML="";if(!audit.length){tb.innerHTML='<tr><td colspan="5">Nenhum evento de auditoria.</td></tr>';return;}audit.forEach((a,i)=>{const tr=document.createElement("tr");tr.innerHTML='<td>'+(audit.length-i)+'</td><td>'+dt(a.created_at)+'</td><td>'+esc(a.event_type)+'</td><td>'+esc(a.actor_type)+'</td><td class="mono" title="'+esc(a.event_hash)+'">'+esc((a.event_hash||"").slice(0,18))+'…</td>';tb.appendChild(tr);});}
 function renderIntegrations(){const tb=$("#integrationTable");tb.innerHTML=integrations.length?"":'<tr><td colspan="6">Nenhuma fonte cadastrada.</td></tr>';integrations.forEach(x=>{const ref=String(x.credential_secret_ref||"");const credentialId=ref.startsWith("credential:")?ref.slice(11):"";const state=x.status==="active"?(x.last_seen_at?"Recebendo eventos":"Credencial ativa · aguardando evento"):x.status;const tr=document.createElement("tr");tr.innerHTML='<td>'+esc(x.display_name)+'</td><td>'+esc(x.provider)+'</td><td>'+esc(x.ingest_mode)+'</td><td><span class="badge '+(x.status==="active"?"low":"medium")+'">'+esc(state)+'</span></td><td>'+dt(x.last_seen_at)+'</td><td>'+(credentialId?'<button class="btn btn-danger btn-sm" data-revoke="'+esc(credentialId)+'">Revogar</button>':'<button class="btn btn-primary btn-sm" data-provision="'+esc(x.id)+'">Gerar token</button>')+'</td>';tb.appendChild(tr);});tb.querySelectorAll("[data-provision]").forEach(b=>b.onclick=()=>provisionIntegration(b.dataset.provision));tb.querySelectorAll("[data-revoke]").forEach(b=>b.onclick=()=>revokeIntegration(b.dataset.revoke));}
 async function integrationAdmin(path,body){const s=await getSession();const r=await fetch(URL+"/functions/v1/swiri-ingest/"+path,{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+s.access_token,"Content-Type":"application/json"},body:JSON.stringify(body)});const j=await r.json().catch(()=>({error:"Resposta inválida"}));if(!r.ok||j.ok===false)throw Error(j.error||"HTTP "+r.status);return j;}
@@ -767,8 +784,63 @@ $("#integrationForm").onsubmit=async e=>{
   }catch(x){notice(x.message,"danger");}
 };
 $("#assetForm").onsubmit=async e=>{e.preventDefault();try{const r=await sb.from("swiri_assets").upsert({workspace_id:workspace.id,asset_key:$("#assetKey").value.trim(),name:$("#assetName").value.trim(),asset_type:$("#assetType").value,environment:$("#assetEnvironment").value,criticality:$("#assetCriticality").value,internet_exposed:$("#assetExposed").value==="true",created_by:user.id},{onConflict:"workspace_id,asset_key"});if(r.error)throw r.error;e.target.reset();notice("Ativo registrado.");await load();}catch(x){notice(x.message,"danger");}};
-async function runAllEngines(){try{const r=await sb.from("swiri_telemetry_events").select("id").eq("workspace_id",workspace.id).order("observed_at",{ascending:false}).limit(25);if(r.error)throw r.error;if(!r.data.length){notice("Sem telemetria. Configure um conector e ingira eventos reais.","warn");return;}let n=0,m=0;for(const ev of r.data){const s=await getSession();const a=await fetch(URL+"/functions/v1/swiri-analyze",{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+s.access_token,"Content-Type":"application/json"},body:JSON.stringify({workspace_id:workspace.id,event_id:ev.id})});const j=await a.json();if(!a.ok||j.ok===false)throw Error(j.error||"Falha na análise");n++;m+=j.matches_created||0;}log("Análise real: "+n+" eventos; "+m+" novas detecções.","t-ok");notice("Análise concluída: "+m+" detecções.");await load();}catch(e){notice(e.message,"danger");log(e.message,"t-crit");}}
-function resetEngines(){log("Sem estado simulado para reiniciar; os indicadores são calculados a partir dos dados persistidos.","t-info");renderEngines();}
+let engineCycleRunning=false;
+async function runAllEngines(){
+ if(engineCycleRunning)return;
+ if(!workspace?.id)return notice("Entre e selecione um workspace antes de executar os motores.","warn");
+ engineCycleRunning=true;
+ const runButton=document.querySelector('#page-engines .btn-primary');
+ if(runButton)runButton.disabled=true;
+ engineCatalog.forEach(x=>setEngine(x.id,"idle",0,0,"Aguardando."));
+ try{
+  setEngine("correlation","running",0,10,"Consultando telemetria");
+  const eventsResult=await sb.from("swiri_telemetry_events").select("id,source,event_type,observed_at").eq("workspace_id",workspace.id).order("observed_at",{ascending:false}).limit(100);
+  if(eventsResult.error)throw eventsResult.error;
+  const events=eventsResult.data||[];
+  const clusters=new Set(events.map(e=>String(e.source||"unknown")+"|"+String(e.event_type||"unknown")));
+  setEngine("correlation","done",events.length,100,clusters.size+" grupos origem/tipo");
+  log("Correlação: "+events.length+" eventos agrupados em "+clusters.size+" grupos origem/tipo. Não representa cadeia de ataque.","t-ok");
+
+  if(events.length){
+   setEngine("heuristics","running",0,5,"Enviando eventos ao analisador");
+   let analyzed=0,matches=0,errors=0;
+   for(const ev of events){
+    try{
+     const s=await getSession();
+     const response=await fetch(URL+"/functions/v1/swiri-analyze",{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+s.access_token,"Content-Type":"application/json"},body:JSON.stringify({workspace_id:workspace.id,event_id:ev.id})});
+     const result=await response.json().catch(()=>({error:"Resposta inválida"}));
+     if(!response.ok||result.ok===false)throw Error(result.error||"HTTP "+response.status);
+     analyzed++;matches+=Number(result.matches_created||0);
+    }catch(error){errors++;log("Falha no evento "+String(ev.id).slice(0,8)+": "+(error.message||String(error)),"t-warn");}
+    setEngine("heuristics","running",analyzed,Math.round((analyzed+errors)/events.length*95),matches+" detecções novas; "+errors+" falhas");
+   }
+   setEngine("heuristics",errors?"failed":"done",analyzed,errors?Math.round(analyzed/events.length*100):100,matches+" novas detecções; "+errors+" falhas");
+   log("Análise heurística: "+analyzed+"/"+events.length+" eventos; "+matches+" novas detecções; "+errors+" falhas.",errors?"t-warn":"t-ok");
+  }else{
+   setEngine("heuristics","blocked",0,0,"Sem telemetria para analisar");
+  }
+
+  setEngine("ueba","blocked",0,0,"Baseline/UEBA não implementado");
+  await load();
+  setEngine("scoring","done",detections.length,100,"Scores determinísticos persistidos");
+  setEngine("playbooks","context",runs.length+playbooks.length,100,"Governança manual; sem execução");
+  setEngine("impact","context",assets.length,100,"Ativos consultados; sem simulação");
+  log("Ciclo finalizado. UEBA e Digital Twin permanecem indisponíveis; playbooks continuam em modo manual.","t-warn");
+  notice("Ciclo concluído com limitações explícitas. Consulte o estado individual de cada motor.");
+ }catch(error){
+  log("Ciclo de motores interrompido: "+(error?.message||String(error)),"t-crit");
+  notice("Ciclo interrompido: "+(error?.message||String(error)),"danger");
+ }finally{
+  engineCycleRunning=false;
+  if(runButton)runButton.disabled=false;
+ }
+}
+function resetEngines(){
+ if(engineCycleRunning)return notice("Aguarde o ciclo atual terminar.","warn");
+ engineCatalog.forEach(x=>delete engineState[x.id]);
+ renderEngines();
+ log("Indicadores locais reiniciados. Nenhum dado ou detecção do backend foi apagado.","t-info");
+}
 window.runAllEngines=runAllEngines;window.resetEngines=resetEngines;
 $("#runQaBtn").onclick=async()=>{
  const b=$("#runQaBtn");
