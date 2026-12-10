@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="referrer" content="no-referrer">
-<title>SWIRI 3.8.1 — Intelligence Assistant</title>
+<title>SWIRI 3.8.2 — Intelligence Assistant</title>
 <meta name="author" content="Nailson Lima">
-<meta name="swiri-build" content="2026.12.10.381">
+<meta name="swiri-build" content="2026.12.10.382">
 <meta name="description" content="SWIRI — Plataforma inteligente de resposta a incidentes de segurança cibernética. Copyright © 2026 Nailson Lima.">
 <style>
   :root{
@@ -517,10 +517,10 @@
       </div>
       <div class="page" id="page-playbooks"><h2 class="page-title">Playbooks e Resposta Controlada</h2><p class="page-desc">Roteiros de investigação sujeitos à aprovação. Aprovação não executa comandos externos.</p><div id="playbookList" class="grid grid-2"></div></div>
       <div class="page" id="page-qa">
-        <h2 class="page-title">QA e Homologação 3.7.0</h2><p class="page-desc">Validação orientada por evidências: regras, cobertura real por fonte, exclusão de fixtures sintéticas, maturidade UEBA e integridade do Digital Twin. Itens sem evidência permanecem bloqueados.</p>
-        <div class="card" style="margin-bottom:16px"><button class="btn btn-primary" id="runQaBtn">Executar QA Evidence-Driven 3.7.0</button> <span id="qaSummary" style="color:var(--text-dim)">Nenhuma execução nesta sessão.</span></div>
+        <h2 class="page-title">QA e Homologação 3.8.2</h2><p class="page-desc">Validação orientada por evidências: regras, cobertura real por fonte, exclusão de fixtures sintéticas, maturidade UEBA e integridade do Digital Twin. Itens sem evidência permanecem bloqueados.</p>
+        <div class="card" style="margin-bottom:16px"><button class="btn btn-primary" id="runQaBtn">Executar QA Evidence-Driven 3.8.2</button> <span id="qaSummary" style="color:var(--text-dim)">Nenhuma execução nesta sessão.</span></div>
         <div class="card" style="padding:0;overflow:hidden;margin-bottom:16px"><table><thead><tr><th>Verificação</th><th>Resultado</th><th>Detalhe</th></tr></thead><tbody id="qaTable"></tbody></table></div>
-        <div class="card" style="margin-bottom:16px"><h3>Cobertura real por regra</h3><p class="page-desc">Eventos sintéticos são excluídos. Fixtures abaixo executam apenas em memória e não alimentam telemetria, detecções ou baseline.</p><div id="qaEvidenceSummary" class="metric-sub">Execute o QA para calcular a cobertura.</div><div class="card" id="qaActionPlan" style="margin-top:14px;background:var(--panel-2)"><h3>Plano de remediação priorizado</h3><p class="page-desc" id="qaActionPlanSummary">Execute o QA para gerar um plano com base nas evidências do workspace.</p><ol id="qaActionPlanItems" style="padding-left:22px;color:var(--text-dim);font-size:12px;line-height:1.9"></ol></div><div style="overflow:auto;margin-top:12px"><table><thead><tr><th>Regra</th><th>Evento</th><th>Eventos do tipo</th><th>Origem incompatível</th><th>Amostras válidas</th><th>Correspondências</th><th>Campos ausentes / divergentes</th><th>Fixtures</th><th>Diagnóstico</th></tr></thead><tbody id="qaRuleCoverage"><tr><td colspan="9">Aguardando execução do QA 3.7.0.</td></tr></tbody></table></div></div>
+        <div class="card" style="margin-bottom:16px"><h3>Cobertura real por regra</h3><p class="page-desc">Eventos sintéticos são excluídos. Fixtures abaixo executam apenas em memória e não alimentam telemetria, detecções ou baseline.</p><div id="qaEvidenceSummary" class="metric-sub">Execute o QA para calcular a cobertura.</div><div class="card" id="qaActionPlan" style="margin-top:14px;background:var(--panel-2)"><h3>Plano de remediação priorizado</h3><p class="page-desc" id="qaActionPlanSummary">Execute o QA para gerar um plano com base nas evidências do workspace.</p><ol id="qaActionPlanItems" style="padding-left:22px;color:var(--text-dim);font-size:12px;line-height:1.9"></ol></div><div style="overflow:auto;margin-top:12px"><table><thead><tr><th>Regra</th><th>Evento</th><th>Eventos do tipo</th><th>Origem incompatível</th><th>Amostras válidas</th><th>Correspondências</th><th>Campos ausentes / divergentes</th><th>Fixtures</th><th>Diagnóstico</th></tr></thead><tbody id="qaRuleCoverage"><tr><td colspan="9">Aguardando execução do QA 3.8.2.</td></tr></tbody></table></div></div>
         <div class="card" style="padding:0;overflow:hidden"><h3 style="padding:14px 14px 0">Histórico de homologação</h3><table><thead><tr><th>Suite</th><th>Estado</th><th>Aprovados</th><th>Falhas</th><th>Bloqueios</th><th>Data</th></tr></thead><tbody id="qaHistory"></tbody></table></div>
       </div>
  
@@ -786,7 +786,7 @@ function buildReport(){
  const latestQa=qa[0]||null;
  const evidenceValidation=latestQa?.environment?.evidence_validation||null;
  const warming=profiles.filter(x=>x.baseline_status!=="active");
- if(!latestQa||latestQa.status!=="passed") recommendations.push({priority:"high",title:"Concluir homologação QA",reason:latestQa?"Último QA está como "+latestQa.status+"; "+Number(latestQa.checks_failed||0)+" falha(s) e "+Number(latestQa.checks_blocked||0)+" bloqueio(s).":"Ainda não existe QA persistido neste workspace.",action:"Executar QA 3.7.0, corrigir mapeamento de origem/campos e obter evidências positivas e negativas reais para os tipos suportados."});
+ if(!latestQa||latestQa.status!=="passed") recommendations.push({priority:"high",title:"Concluir homologação QA",reason:latestQa?"Último QA está como "+latestQa.status+"; "+Number(latestQa.checks_failed||0)+" falha(s) e "+Number(latestQa.checks_blocked||0)+" bloqueio(s).":"Ainda não existe QA persistido neste workspace.",action:"Executar QA 3.8.2, corrigir mapeamento de origem/campos e obter evidências positivas e negativas reais para os tipos suportados."});
  if(evidenceValidation?.rules_without_sample?.length) recommendations.push({priority:"high",title:"Coletar evidência real para regras sem amostra",reason:evidenceValidation.rules_without_sample.length+" regra(s) não receberam eventos reais compatíveis na janela analisada: "+evidenceValidation.rules_without_sample.join(", ")+".",action:"Ativar fontes autorizadas, validar mapeamento do payload e coletar eventos representativos; não fabricar telemetria para preencher cobertura."});
  if(evidenceValidation?.rules_with_sample_but_no_match?.length) recommendations.push({priority:"high",title:"Investigar regras sem correspondência na amostra",reason:evidenceValidation.rules_with_sample_but_no_match.length+" regra(s) receberam eventos do tipo esperado, mas nenhum payload correspondeu às condições.",action:"Usar os diagnósticos por campo para revisar nomes e valores esperados; validar o mapeamento com a fonte antes de alterar a regra."});
  if(evidenceValidation?.rule_results?.some(x=>x.diagnostic==="source_pattern_mismatch")) recommendations.push({priority:"high",title:"Corrigir mapeamento das origens",reason:"Há eventos do tipo esperado, mas a origem não corresponde ao source_pattern de uma ou mais regras.",action:"Comparar as origens observadas com o padrão configurado; ajustar o conector ou a regra somente após confirmar a semântica da fonte."});
@@ -1080,7 +1080,7 @@ $("#runQaBtn").onclick=async()=>{
  $("#qaSummary").textContent=passed+"/"+checks.length+" aprovados · "+failed+" falhas · "+pending+" bloqueados";
  if(session&&workspace?.id){
   try{
-   const result=await sb.from("swiri_qa_runs").insert({workspace_id:workspace.id,suite:"SWIRI 3.8.0 — Homologação Evidence-Driven",status:failed?"failed":pending?"blocked":"passed",initiated_by:user.id,checks_total:checks.length,checks_passed:passed,checks_failed:failed,checks_blocked:pending,findings:checks,environment:{frontend:"GitHub Pages",backend:"Supabase Edge Functions",engine:"swiri-analyze validate_rules",engine_version:ruleValidation?.engine||"unknown",execution_mode:"read_only_dry_run",version:"3.7.0",evidence_validation:ruleValidation},completed_at:new Date().toISOString()});
+   const result=await sb.from("swiri_qa_runs").insert({workspace_id:workspace.id,suite:"SWIRI 3.8.2 — Homologação Evidence-Driven",status:failed?"failed":pending?"blocked":"passed",initiated_by:user.id,checks_total:checks.length,checks_passed:passed,checks_failed:failed,checks_blocked:pending,findings:checks,environment:{frontend:"GitHub Pages",backend:"Supabase Edge Functions",engine:"swiri-analyze validate_rules",engine_version:ruleValidation?.engine||"unknown",execution_mode:"read_only_dry_run",version:"3.8.2",evidence_validation:ruleValidation},completed_at:new Date().toISOString()});
    if(result.error)log("QA não persistido: "+result.error.message,"t-warn");else await load();
   }catch(error){log("QA não persistido: "+(error?.message||String(error)),"t-warn");}
  }
