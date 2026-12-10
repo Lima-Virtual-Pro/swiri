@@ -1,7 +1,7 @@
 name: SWIRI 3.8 Contract QA
 on:
   push:
-    branches: [swiri-3.8]
+    branches: [swiri-3.8, swiri-3.8.3]
   pull_request:
     branches: [portfoliolimavirtual]
 jobs:
