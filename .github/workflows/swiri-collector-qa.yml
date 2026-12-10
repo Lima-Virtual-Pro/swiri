@@ -12,6 +12,7 @@ on:
       - "docs/INTEGRACAO_GITHUB.md"
       - "docs/PLAYBOOK_GOVERNANCE.md"
       - "docs/COMMERCIAL_READINESS.md"
+      - "docs/SWIRI-3.3-INTELIGENCIA-OPERACIONAL.md"
       - "docs/BACKUP_RECOVERY_RUNBOOK.md"
       - "collector/README.md"
       - "supabase/migrations/**"
