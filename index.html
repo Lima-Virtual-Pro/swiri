@@ -607,7 +607,8 @@ const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const dt=v=>v?new Date(v).toLocaleString("pt-BR"):"—";
 const sev=v=>({critical:"Crítica",high:"Alta",medium:"Média",low:"Baixa"}[v]||v||"—");
 let session=null,user=null,workspace=null,workspaces=[],dash={incidents:[],actions:[],telemetry:[],totals:{}};
-let assets=[],integrations=[],detections=[],rules=[],playbooks=[],runs=[],audit=[],qa=[];\nlet lastSyncHealth={ok:false,failures:0,checkedAt:null};
+let assets=[],integrations=[],detections=[],rules=[],playbooks=[],runs=[],audit=[],qa=[];
+let lastSyncHealth={ok:false,failures:0,checkedAt:null};
 function notice(msg,type="info"){const n=document.createElement("div");n.className="toast "+type;n.textContent=msg;$("#toastWrap").appendChild(n);setTimeout(()=>n.remove(),4000);}
 function status(msg,ok=false){$("#connectionStatus").textContent=(ok?"● ":"◌ ")+msg;$("#connectionStatus").style.color=ok?"var(--success)":"var(--alert)";}
 function log(msg,type="t-info"){const n=document.createElement("span");n.className="ln "+type;n.textContent="["+new Date().toLocaleTimeString("pt-BR")+"] "+msg;$("#console").appendChild(n);$("#console").scrollTop=$("#console").scrollHeight;}
