@@ -26,7 +26,7 @@ class EngineCycleV31ContractTests(unittest.TestCase):
         self.assertIn('setEngine("ueba",metrics.behaviorErrors?"failed":"done"', self.html)
         self.assertIn("UEBA Lite Adaptativo", self.html)
         self.assertIn("Digital Twin Graph", self.html)
-        self.assertIn("simulação hipotética", self.html.lower())
+        self.assertIn("cenário hipotético", self.html.lower())
         self.assertIn("Nenhum ativo, incidente ou playbook foi alterado", (ROOT / "docs/SWIRI-3.3-INTELIGENCIA-OPERACIONAL.md").read_text(encoding="utf-8"))
 
     def test_mobile_engine_layout_prevents_page_level_horizontal_overflow(self):
