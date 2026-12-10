@@ -57,40 +57,74 @@ function negateFixture(expected:any):any{
  }
  return "__swiri_negative_fixture__";
 }
+function isMeaningfulCondition(value:any):boolean{
+ if(value===null||["string","number","boolean"].includes(typeof value))return true;
+ if(Array.isArray(value))return value.length>0&&value.every(isMeaningfulCondition);
+ if(typeof value==="object")return Object.keys(value).length>0&&Object.values(value).every(isMeaningfulCondition);
+ return false;
+}
+function isSyntheticEvent(event:any):boolean{
+ const p=event?.payload||{};
+ return p.__swiri_test===true||p.swiri_test===true||p.synthetic===true||p.test_mode===true||p.evidence_class==="synthetic"||String(event?.source||"").toLowerCase().startsWith("swiri-test:");
+}
+function ruleMatches(rule:any,event:any):boolean{
+ return event.event_type===rule.event_type&&(!rule.source_pattern||String(event.source||"").toLowerCase().includes(String(rule.source_pattern).toLowerCase()))&&contains(event.payload||{},rule.match_conditions||{});
+}
 async function validateRuleSet(workspaceId:string){
  const since=new Date(Date.now()-7*86400000).toISOString();
- const [rules,events]=await Promise.all([
+ const [rules,allEvents,profiles,assets,dependencies,detections]=await Promise.all([
   db("swiri_detection_rules?select=id,rule_key,name,event_type,source_pattern,match_conditions,severity,base_score,enabled,version&workspace_id=eq."+encodeURIComponent(workspaceId)+"&enabled=eq.true&limit=500"),
-  db("swiri_telemetry_events?select=id,source,event_type,payload,observed_at&workspace_id=eq."+encodeURIComponent(workspaceId)+"&observed_at=gte."+encodeURIComponent(since)+"&order=observed_at.desc&limit=500")
+  db("swiri_telemetry_events?select=id,source,event_type,payload,observed_at&workspace_id=eq."+encodeURIComponent(workspaceId)+"&observed_at=gte."+encodeURIComponent(since)+"&order=observed_at.desc&limit=500"),
+  db("swiri_behavior_profiles?select=id,actor_key,source_key,event_type,sample_count,active_days,observation_span_seconds,baseline_status,last_observed_at&workspace_id=eq."+encodeURIComponent(workspaceId)+"&limit=500"),
+  db("swiri_assets?select=id,asset_key,name,criticality,internet_exposed,last_seen_at&workspace_id=eq."+encodeURIComponent(workspaceId)+"&limit=1000"),
+  db("swiri_asset_dependencies?select=id,source_asset_id,target_asset_id,dependency_type,confidence,evidence_source&workspace_id=eq."+encodeURIComponent(workspaceId)+"&limit=2000"),
+  db("swiri_detections?select=id,rule_id,severity,status,created_at,evidence&workspace_id=eq."+encodeURIComponent(workspaceId)+"&order=created_at.desc&limit=1000")
  ]);
- const selfTests=[
+ const events=Array.isArray(allEvents)?allEvents:[];
+ const syntheticEvents=events.filter(isSyntheticEvent);
+ const realEvents=events.filter((e:any)=>!isSyntheticEvent(e));
+ const genericFixtures=[
   {name:"igualdade simples positiva",actual:{risk_indicator:"suspicious"},expected:{risk_indicator:"suspicious"},want:true},
   {name:"igualdade simples negativa",actual:{risk_indicator:"benign"},expected:{risk_indicator:"suspicious"},want:false},
   {name:"objeto aninhado positivo",actual:{security:{state:"alert",active:true}},expected:{security:{state:"alert"}},want:true},
   {name:"objeto aninhado negativo",actual:{security:{state:"ok",active:true}},expected:{security:{state:"alert"}},want:false},
-  {name:"array exato positivo",actual:{tags:["security","alert"]},expected:{tags:["security","alert"]},want:true},
+  {name:"array por posição positiva",actual:{tags:["security","alert"]},expected:{tags:["security","alert"]},want:true},
   {name:"campo ausente negativo",actual:{action:"push"},expected:{event_name:"delete"},want:false}
  ].map(t=>({name:t.name,passed:contains(t.actual,t.expected)===t.want}));
  const ruleResults=(rules||[]).map((rule:any)=>{
-  const valid=typeof rule.event_type==="string"&&rule.event_type.length>0&&["low","medium","high","critical"].includes(rule.severity)&&Number.isFinite(Number(rule.base_score))&&Number(rule.base_score)>=0&&Number(rule.base_score)<=100&&rule.match_conditions&&typeof rule.match_conditions==="object"&&!Array.isArray(rule.match_conditions);
-  const fixture=rule.match_conditions&&typeof rule.match_conditions==="object"?rule.match_conditions:{};
-  const positive=contains(fixture,fixture);
-  const negative=contains(negateFixture(fixture),fixture);
-  const candidates=(events||[]).filter((event:any)=>event.event_type===rule.event_type&&(!rule.source_pattern||String(event.source||"").toLowerCase().includes(String(rule.source_pattern).toLowerCase())));
-  const matched=candidates.filter((event:any)=>contains(event.payload||{},fixture));
-  return {rule_key:rule.rule_key,event_type:rule.event_type,source_pattern:rule.source_pattern||null,valid_definition:valid,positive_fixture_passed:positive,negative_fixture_passed:!negative,sample_events:candidates.length,matched_events:matched.length,version:rule.version,coverage_status:candidates.length===0?"no_sample":matched.length===0?"no_match_in_sample":"matched"};
+  const conditions=rule.match_conditions&&typeof rule.match_conditions==="object"&&!Array.isArray(rule.match_conditions)?rule.match_conditions:null;
+  const valid=typeof rule.rule_key==="string"&&rule.rule_key.length>0&&typeof rule.event_type==="string"&&rule.event_type.length>0&&["low","medium","high","critical"].includes(rule.severity)&&Number.isFinite(Number(rule.base_score))&&Number(rule.base_score)>=0&&Number(rule.base_score)<=100&&conditions!==null&&isMeaningfulCondition(conditions)&&Number.isInteger(Number(rule.version))&&Number(rule.version)>0;
+  const positiveEvent={event_type:rule.event_type,source:rule.source_pattern||"swiri-validation-fixture",payload:conditions||{}};
+  const positive=valid&&ruleMatches(rule,positiveEvent);
+  const negativePayload=negateFixture(conditions||{});
+  const negative=!ruleMatches(rule,{...positiveEvent,payload:negativePayload});
+  const wrongType=!ruleMatches(rule,{...positiveEvent,event_type:"swiri.validation.wrong_event_type"});
+  const wrongSource=rule.source_pattern? !ruleMatches(rule,{...positiveEvent,source:"swiri-validation-unrelated-source"}):true;
+  const candidates=realEvents.filter((event:any)=>event.event_type===rule.event_type&&(!rule.source_pattern||String(event.source||"").toLowerCase().includes(String(rule.source_pattern).toLowerCase())));
+  const matched=candidates.filter((event:any)=>ruleMatches(rule,event));
+  const sourceSet=[...new Set(candidates.map((e:any)=>String(e.source||"")))];
+  const latest=candidates.reduce((v:any,e:any)=>!v||Date.parse(e.observed_at)>Date.parse(v)?e.observed_at:v,null);
+  return {rule_key:rule.rule_key,name:rule.name,event_type:rule.event_type,source_pattern:rule.source_pattern||null,version:rule.version,valid_definition:valid,fixture_tests:{positive,negative,wrong_event_type:wrongType,wrong_source:wrongSource,passed:[positive,negative,wrongType,wrongSource].filter(Boolean).length,total:4},sample_events:candidates.length,matched_events:matched.length,distinct_sources:sourceSet.length,sources:sourceSet,latest_sample_at:latest,match_rate:candidates.length?Number((matched.length/candidates.length).toFixed(4)):null,coverage_status:candidates.length===0?"no_real_sample":matched.length===0?"sample_without_match":"observed_match"};
  });
- const grouped=new Map<string,{source:string,event_type:string,count:number,matched:number}>();
- for(const event of events||[]){
+ const grouped=new Map<string,{source:string,event_type:string,count:number,matched:number,latest:string|null}>(); 
+ for(const event of realEvents){
   const key=String(event.source)+"|"+String(event.event_type);
-  if(!grouped.has(key))grouped.set(key,{source:String(event.source),event_type:String(event.event_type),count:0,matched:0});
-  const g=grouped.get(key)!;g.count++;
+  if(!grouped.has(key))grouped.set(key,{source:String(event.source),event_type:String(event.event_type),count:0,matched:0,latest:null});
+  const g=grouped.get(key)!;g.count++;if(!g.latest||Date.parse(event.observed_at)>Date.parse(g.latest))g.latest=event.observed_at;
   const applicable=(rules||[]).filter((rule:any)=>rule.event_type===event.event_type&&(!rule.source_pattern||String(event.source||"").toLowerCase().includes(String(rule.source_pattern).toLowerCase())));
-  if(applicable.some((rule:any)=>contains(event.payload||{},rule.match_conditions||{})))g.matched++;
+  if(applicable.some((rule:any)=>ruleMatches(rule,event)))g.matched++;
  }
- const invalid=ruleResults.filter((x:any)=>!x.valid_definition||!x.positive_fixture_passed||!x.negative_fixture_passed);
- const syntheticPassed=selfTests.filter(x=>x.passed).length;
- return {engine:"SWIRI rule validation 1.0",mode:"read_only_dry_run",window_days:7,event_sample_limit:500,events_sampled:(events||[]).length,rules_enabled:(rules||[]).length,synthetic_tests:{total:selfTests.length,passed:syntheticPassed,failed:selfTests.length-syntheticPassed,details:selfTests},invalid_rules:invalid.length,rule_results:ruleResults,event_groups:[...grouped.values()],events_without_matching_rule:[...grouped.values()].filter(x=>x.matched===0),rules_without_sample:ruleResults.filter((x:any)=>x.sample_events===0).map((x:any)=>x.rule_key),rules_with_sample_but_no_match:ruleResults.filter((x:any)=>x.sample_events>0&&x.matched_events===0).map((x:any)=>x.rule_key),interpretation:"Dry-run não cria detecções, incidentes ou ações. Fixtures validam o comparador; eventos reais medem cobertura observada, não comprovam capacidade de detectar ameaças ainda não recebidas.",passed:invalid.length===0&&syntheticPassed===selfTests.length};
+ const invalid=ruleResults.filter((x:any)=>!x.valid_definition||x.fixture_tests.passed!==4);
+ const allFixtureTests=ruleResults.reduce((n:number,x:any)=>n+x.fixture_tests.total,0)+genericFixtures.length;
+ const passedFixtureTests=ruleResults.reduce((n:number,x:any)=>n+x.fixture_tests.passed,0)+genericFixtures.filter(x=>x.passed).length;
+ const actorCount=new Set(realEvents.map((e:any)=>String(e.payload?.actor||e.payload?.user_id||e.payload?.username||e.payload?.email||e.payload?.service_account||"").trim()).filter(Boolean)).size;
+ const attributedEvents=realEvents.filter((e:any)=>String(e.payload?.actor||e.payload?.user_id||e.payload?.username||e.payload?.email||e.payload?.service_account||"").trim()).length;
+ const linkedIds=new Set((dependencies||[]).flatMap((d:any)=>[d.source_asset_id,d.target_asset_id]));
+ const graph={assets:(assets||[]).length,dependencies:(dependencies||[]).length,linked_assets:linkedIds.size,isolated_assets:(assets||[]).filter((a:any)=>!linkedIds.has(a.id)).length,unverified_edges:(dependencies||[]).filter((d:any)=>Number(d.confidence)<0.8||!d.evidence_source||/infer|unknown|manual_unverified/i.test(String(d.evidence_source))).length};
+ const baseline={profiles:(profiles||[]).length,active:(profiles||[]).filter((x:any)=>x.baseline_status==="active").length,warming:(profiles||[]).filter((x:any)=>x.baseline_status==="warming").length,stale:(profiles||[]).filter((x:any)=>x.baseline_status==="stale").length,minimum_samples:30,minimum_active_days:2,minimum_span_hours:24,minimum_active_10m_buckets:6};
+ const detectionStats={total:(detections||[]).length,new:(detections||[]).filter((d:any)=>d.status==="new").length,triaged:(detections||[]).filter((d:any)=>d.status==="triaged").length,promoted:(detections||[]).filter((d:any)=>d.status==="promoted").length,dismissed:(detections||[]).filter((d:any)=>d.status==="dismissed").length,resolved:(detections||[]).filter((d:any)=>d.status==="resolved").length,uncalibrated:(detections||[]).filter((d:any)=>d.evidence?.confidence_status==="uncalibrated").length};
+ const ruleCoverage=ruleResults.length?Number((ruleResults.filter((x:any)=>x.coverage_status==="observed_match").length/ruleResults.length*100).toFixed(1)):0;
+ return {engine:"SWIRI Evidence Validation 1.1",mode:"read_only_dry_run",window_days:7,event_sample_limit:500,events_sampled:events.length,real_events_sampled:realEvents.length,synthetic_events_excluded:syntheticEvents.length,attributed_real_events:attributedEvents,distinct_real_actors:actorCount,rules_enabled:(rules||[]).length,rule_coverage_percent:ruleCoverage,synthetic_tests:{total:allFixtureTests,passed:passedFixtureTests,failed:allFixtureTests-passedFixtureTests,generic:genericFixtures,per_rule:ruleResults.map((x:any)=>({rule_key:x.rule_key,...x.fixture_tests}))},invalid_rules:invalid.length,rule_results:ruleResults,event_groups:[...grouped.values()],events_without_matching_rule:[...grouped.values()].filter(x=>x.matched===0),rules_without_sample:ruleResults.filter((x:any)=>x.sample_events===0).map((x:any)=>x.rule_key),rules_with_sample_but_no_match:ruleResults.filter((x:any)=>x.sample_events>0&&x.matched_events===0).map((x:any)=>x.rule_key),baseline,graph,detection_stats:detectionStats,interpretation:"Eventos sintéticos são excluídos da cobertura real. Fixtures em memória testam apenas o contrato lógico do comparador; não geram telemetria, detecções ou baseline. Cobertura observada não mede recall sem conjunto rotulado de ameaças e benignos.",passed:invalid.length===0&&passedFixtureTests===allFixtureTests};
 }
 
 Deno.serve(async (req: Request) => {
