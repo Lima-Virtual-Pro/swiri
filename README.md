@@ -1,9 +1,9 @@
-# SWIRI 3.6 — Evidence-Driven Intelligence
+# SWIRI 3.7.0 — Homologação Evidence-Driven
 
 **Copyright © 2026 Nailson Lima**  
 **Contato:** onsite.limavirtual@gmail.com
 
-Plataforma web de operações de segurança cibernética da Lima Virtual. O SWIRI combina ingestão autenticada de telemetria, inventário de ativos, correlação determinística baseada em regras, gestão de incidentes, decisões auditáveis e playbooks controlados.
+Plataforma web de operações de segurança cibernética da Lima Virtual. Esta versão consolida a remediação orientada por evidências, com classificação de atividade operacional e plano de ação derivado do QA. O SWIRI combina ingestão autenticada de telemetria, inventário de ativos, correlação determinística baseada em regras, gestão de incidentes, decisões auditáveis e playbooks controlados.
 
 > **Estado atual:** núcleo backend e console web integrados. A prontidão para operação com fontes reais depende de testes ponta a ponta, homologação do agente nos sistemas operacionais suportados e definição de obrigações operacionais e contratuais. Não há execução automática de comandos em endpoints, firewalls, identidades ou serviços externos.
 
@@ -15,7 +15,7 @@ Plataforma web de operações de segurança cibernética da Lima Virtual. O SWIR
 
 Os documentos são informativos e devem ser conferidos contra a identidade jurídica do fornecedor, os contratos dos provedores, os fluxos reais de dados e o modelo comercial antes da contratação.
 
-## Arquitetura implantada
+## SWIRI 3.7.0 — homologação\n\n- Console web versionado como 3.7.0, com plano de remediação dinâmico no painel QA.\n- Motor `swiri-analyze` versão implantada 11: grupos de eventos identificam `push` e `workflow_dispatch` do GitHub como atividade operacional, sem tratá-los como incidentes nem contabilizá-los como eventos de segurança não mapeados.\n- Regras específicas de segurança permanecem restritas a tipos e condições próprios; não foi criada regra genérica para forçar correspondências.\n- Baseline UEBA, dependências do Digital Twin, fontes pendentes e detecções sem evidência permanecem como bloqueios explícitos.\n- [Notas de versão e critérios de homologação 3.7.0](SWIRI_3.7.0_HOMOLOGACAO.md).\n\n**Estado:** homologação técnica parcial. A aprovação comercial depende de evidências reais de fontes adicionais, baseline madura, grafo verificado, detecções positivas/benignas controladas, pentest, backup/restauração e revisão administrativa de segurança.\n\n## Arquitetura implantada
 
 - **Frontend:** GitHub Pages, arquivo `index.html`, branch `portfoliolimavirtual`.
 - **Identidade e dados:** Supabase Auth + PostgreSQL, com RLS e isolamento por workspace.
