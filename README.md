@@ -11,11 +11,22 @@ Plataforma web de operações de segurança cibernética da Lima Virtual. Esta v
 
 - [Termos de Uso](termos.html)
 - [Política de Privacidade](privacidade.html)
-- [Relatório de auditoria técnica e pendências](AUDITORIA_TECNICA_E_COMERCIAL.md)\n- [Runbook de backup e recuperação](docs/BACKUP_RECOVERY_RUNBOOK.md)
+- [Relatório de auditoria técnica e pendências](AUDITORIA_TECNICA_E_COMERCIAL.md)
+- [Runbook de backup e recuperação](docs/BACKUP_RECOVERY_RUNBOOK.md)
 
 Os documentos são informativos e devem ser conferidos contra a identidade jurídica do fornecedor, os contratos dos provedores, os fluxos reais de dados e o modelo comercial antes da contratação.
 
-## SWIRI 3.7.0 — homologação\n\n- Console web versionado como 3.7.0, com plano de remediação dinâmico no painel QA.\n- Motor `swiri-analyze` versão implantada 11: grupos de eventos identificam `push` e `workflow_dispatch` do GitHub como atividade operacional, sem tratá-los como incidentes nem contabilizá-los como eventos de segurança não mapeados.\n- Regras específicas de segurança permanecem restritas a tipos e condições próprios; não foi criada regra genérica para forçar correspondências.\n- Baseline UEBA, dependências do Digital Twin, fontes pendentes e detecções sem evidência permanecem como bloqueios explícitos.\n- [Notas de versão e critérios de homologação 3.7.0](SWIRI_3.7.0_HOMOLOGACAO.md).\n\n**Estado:** homologação técnica parcial. A aprovação comercial depende de evidências reais de fontes adicionais, baseline madura, grafo verificado, detecções positivas/benignas controladas, pentest, backup/restauração e revisão administrativa de segurança.\n\n## Arquitetura implantada
+## SWIRI 3.7.0 — homologação
+
+- Console web versionado como 3.7.0, com plano de remediação dinâmico no painel QA.
+- Motor `swiri-analyze` versão implantada 11: grupos de eventos identificam `push` e `workflow_dispatch` do GitHub como atividade operacional, sem tratá-los como incidentes nem contabilizá-los como eventos de segurança não mapeados.
+- Regras específicas de segurança permanecem restritas a tipos e condições próprios; não foi criada regra genérica para forçar correspondências.
+- Baseline UEBA, dependências do Digital Twin, fontes pendentes e detecções sem evidência permanecem como bloqueios explícitos.
+- [Notas de versão e critérios de homologação 3.7.0](SWIRI_3.7.0_HOMOLOGACAO.md).
+
+**Estado:** homologação técnica parcial. A aprovação comercial depende de evidências reais de fontes adicionais, baseline madura, grafo verificado, detecções positivas/benignas controladas, pentest, backup/restauração e revisão administrativa de segurança.
+
+## Arquitetura implantada
 
 - **Frontend:** GitHub Pages, arquivo `index.html`, branch `portfoliolimavirtual`.
 - **Identidade e dados:** Supabase Auth + PostgreSQL, com RLS e isolamento por workspace.
