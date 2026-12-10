@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <title>SWIRI 3.6 — Security Web Intelligent Response Interface</title>
 <meta name="author" content="Nailson Lima">
-<meta name="swiri-build" content="2026.12.10.12">
+<meta name="swiri-build" content="2026.12.10.13">
 <meta name="description" content="SWIRI — Plataforma inteligente de resposta a incidentes de segurança cibernética. Copyright © 2026 Nailson Lima.">
 <style>
   :root{
@@ -802,7 +802,7 @@ function downloadReport(filename,content,type){
 }
 function renderReports(){
  const report=buildReport();$("#reportIncidents").textContent=String(report.summary.incidents);$("#reportDetections").textContent=String(report.summary.detections);$("#reportTelemetry").textContent=String(report.summary.telemetry);
- const rows=[["Incidentes",report.summary.incidents,"Dashboard SWIRI"],["Ações",report.summary.actions,"Dashboard SWIRI"],["Telemetria",report.summary.telemetry,"Dashboard SWIRI"],["Detecções",report.summary.detections,"Tabela de detecções"],["Integrações",report.summary.integrations,"Workspace"],["Ativos",report.summary.assets,"Inventário"],["Playbooks",report.summary.playbooks,"Biblioteca de playbooks"],["Execuções de playbook",report.summary.playbook_runs,"Histórico de execução"],["Execuções de QA",report.summary.qa_runs,"Histórico de QA"],["Auditoria",report.summary.audit_events,"Últimos registros carregados"],["Baselines ativos",report.summary.ueba_active_profiles,"UEBA Lite 2"],["Baselines em aquecimento",report.summary.ueba_warming_profiles,"Critérios ainda não cumpridos"],["Regras ativas",report.summary.active_rules,"Catálogo de detecção"],["Dependências",report.summary.asset_dependencies,"Digital Twin Graph"],["Recomendações",report.recommendations.length,"Plano de ação sugerido"]];
+ const rows=[["Incidentes",report.summary.incidents,"Dashboard SWIRI"],["Ações",report.summary.actions,"Dashboard SWIRI"],["Telemetria",report.summary.telemetry,"Dashboard SWIRI"],["Detecções",report.summary.detections,"Tabela de detecções"],["Integrações",report.summary.integrations,"Workspace"],["Ativos",report.summary.assets,"Inventário"],["Playbooks",report.summary.playbooks,"Biblioteca de playbooks"],["Execuções de playbook",report.summary.playbook_runs,"Histórico de execução"],["Execuções de QA",report.summary.qa_runs,"Histórico de QA"],["Auditoria",report.summary.audit_events,"Últimos registros carregados"],["Baselines ativos",report.summary.ueba_active_profiles,"UEBA Lite 2"],["Baselines em aquecimento",report.summary.ueba_warming_profiles,"Critérios ainda não cumpridos"],["Regras ativas",report.summary.active_rules,"Catálogo de detecção"],["Dependências",report.summary.asset_dependencies,"Digital Twin Graph"],["Cobertura real das regras",report.summary.rule_coverage_percent+"%","Correspondência observada por regra"],["Eventos sintéticos excluídos",report.summary.synthetic_events_excluded,"Não contam como evidência real"],["Regras sem amostra real",report.summary.rules_without_real_sample,"Janela de 7 dias"],["Recomendações",report.recommendations.length,"Plano de ação sugerido"]];
  $("#reportSections").innerHTML=rows.map(x=>"<tr><td>"+esc(x[0])+"</td><td>"+x[1]+"</td><td>"+esc(x[2])+"</td></tr>").join("");
  $("#reportStatus").textContent=(lastSyncHealth.ok?"Dados sincronizados: ":"Sincronização parcial: ")+(lastSyncHealth.checkedAt?dt(lastSyncHealth.checkedAt):"—")+" · falhas: "+lastSyncHealth.failures+" · Workspace: "+(workspace?.name||"—");
 }
@@ -996,7 +996,7 @@ $("#runQaBtn").onclick=async()=>{
  b.disabled=true;$("#qaSummary").textContent="Executando verificações…";
  try{
   const s=await getSession();
-  const domTargets=["severityDistribution","incidentTable","legalFrame","legalLoadStatus","qaTable","qaSummary","intelEventSelect","intelAssetSelect","intelAnalyzeBtn","intelSimulateBtn","depSource","depTarget"];
+  const domTargets=["severityDistribution","incidentTable","legalFrame","legalLoadStatus","qaTable","qaSummary","qaRuleCoverage","qaEvidenceSummary","intelEventSelect","intelAssetSelect","intelAnalyzeBtn","intelSimulateBtn","depSource","depTarget"];
   const missingDom=domTargets.filter(id=>!document.getElementById(id));
   add("Estrutura DOM",missingDom.length===0,missingDom.length?"Elementos ausentes: "+missingDom.join(", "):"Elementos essenciais presentes");
   add("Sessão autenticada",!!s,s?"Sessão válida":"Sessão ausente");
@@ -1034,7 +1034,7 @@ $("#runQaBtn").onclick=async()=>{
     $("#qaRuleCoverage").innerHTML=coverageRows;
     $("#qaEvidenceSummary").textContent=(v.real_events_sampled||0)+" eventos reais · "+(v.synthetic_events_excluded||0)+" eventos sintéticos excluídos · "+(v.rules_enabled||0)+" regras ativas · "+(v.rule_coverage_percent||0)+"% das regras com correspondência observada · "+(v.distinct_real_actors||0)+" atores atribuíveis.";
     add("Autotestes determinísticos por regra",tests.failed===0&&tests.passed===tests.total&&v.invalid_rules===0,tests.passed+"/"+tests.total+" verificações de fixtures em memória aprovadas · "+v.invalid_rules+" regras inválidas. Isso valida lógica, não eficácia contra ataques.");
-    const rulesWithoutSample=v.rules_without_sample||[];const realCoverageReady=(v.real_events_sampled||0)>0&&rulesWithoutSample.length===0;add("Cobertura das regras com eventos reais",realCoverageReady?true:null,(v.real_events_sampled||0)+" eventos reais; "+(v.synthetic_events_excluded||0)+" sintéticos excluídos; "+rulesWithoutSample.length+" regra(s) sem amostra real.");
+    const rulesWithoutSample=v.rules_without_sample||[],rulesWithoutMatch=v.rules_with_sample_but_no_match||[];const realCoverageReady=(v.real_events_sampled||0)>0&&rulesWithoutSample.length===0&&rulesWithoutMatch.length===0;add("Cobertura das regras com eventos reais",realCoverageReady?true:null,(v.real_events_sampled||0)+" eventos reais; "+(v.synthetic_events_excluded||0)+" sintéticos excluídos; "+rulesWithoutSample.length+" regra(s) sem amostra e "+rulesWithoutMatch.length+" sem correspondência.");
     add("Integridade da evidência",true,"Fixtures não são persistidas como telemetria; eventos sintéticos excluídos da cobertura real.");
     add("Qualidade de atribuição UEBA",(v.attributed_real_events||0)>0?true:null,(v.attributed_real_events||0)+" eventos atribuíveis · "+(v.distinct_real_actors||0)+" atores distintos. Eventos sem ator não alimentam baseline.");
     add("Integridade do grafo Digital Twin",v.graph?.dependencies>0?true:null,(v.graph?.assets||0)+" ativos · "+(v.graph?.dependencies||0)+" relações · "+(v.graph?.isolated_assets||0)+" ativos isolados · "+(v.graph?.unverified_edges||0)+" relações com evidência fraca.");
