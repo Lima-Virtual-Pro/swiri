@@ -27,13 +27,13 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.95.0";
    e.preventDefault();const question=input.value.trim();if(!question)return;
    const ws=$("#workspaceSelect")?.value;if(!ws){status.textContent="Selecione um workspace após entrar no SWIRI.";return;}
    const {data:{session},error}=await sb.auth.getSession();if(error||!session){status.textContent="Faça login no SWIRI para utilizar o assistente.";return;}
-   bubble("Você",question);input.value="";send.disabled=true;status.textContent="Consultando dados autorizados e Gemini…";
+   bubble("Você",question);input.value="";send.disabled=true;send.textContent="Consultando…";status.textContent="Consultando dados autorizados e Gemini (limite de 25 s)…";
    try{
     const r=await fetch(URL+"/functions/v1/swiri-assistant",{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+session.access_token,"Content-Type":"application/json"},body:JSON.stringify({workspace_id:ws,message:question})});
-    const j=await r.json().catch(()=>({}));if(!r.ok||j.ok!==true)throw Error(j.error||"Falha HTTP "+r.status);
+    const j=await r.json().catch(()=>({}));if(!r.ok||j.ok!==true){const detail=[j.error||"Falha HTTP "+r.status,j.provider_status?"HTTP Gemini "+j.provider_status:"",j.provider_error||""].filter(Boolean).join(" — ");throw Error(detail);}
     bubble("SWIRI Intelligence · "+j.model,j.answer);status.textContent="Resposta gerada. Fontes consultadas: "+j.context_sources.filter(x=>x.available).map(x=>x.table+" ("+x.count+")").join(", ")+".";
    }catch(err){bubble("Aviso",err.message||String(err));status.textContent="Não foi possível concluir a consulta.";}
-   finally{send.disabled=false;input.focus();}
+   finally{send.disabled=false;send.textContent="Enviar";input.focus();}
   });
  }
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mount);else mount();
