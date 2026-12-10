@@ -10,6 +10,8 @@ on:
       - ".github/workflows/swiri-github-telemetry.yml"
       - ".github/workflows/swiri-collector-qa.yml"
       - "docs/INTEGRACAO_GITHUB.md"
+      - "docs/PLAYBOOK_GOVERNANCE.md"
+      - "supabase/migrations/**"
       - "examples/github-actions-swiri.yml"
   pull_request:
     paths:
