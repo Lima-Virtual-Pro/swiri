@@ -1,0 +1,31 @@
+# Governança de Playbooks — SWIRI
+
+## Estado operacional
+
+Os playbooks do SWIRI permanecem em **modo manual**. A plataforma registra propostas e decisões, mas não executa comandos, scripts, contenções, alterações de endpoint ou ações em serviços externos.
+
+## Fluxo de aprovação
+
+1. Um usuário com papel `owner`, `admin` ou `analyst` pode propor um playbook habilitado no próprio workspace.
+2. A proposta registra o snapshot das etapas, o incidente relacionado (quando informado), o proponente e o modo `manual_only`.
+3. Somente usuários `owner` ou `admin` podem aprovar ou rejeitar.
+4. **Separação de funções:** o usuário que propôs a execução não pode aprovar nem rejeitar a própria proposta. Outro `owner` ou `admin` deve decidir.
+5. A decisão é registrada em auditoria. Aprovar significa apenas autorizar o roteiro para revisão/execução humana fora do sistema; não dispara automação.
+
+## Controles técnicos
+
+- Autenticação JWT obrigatória na Edge Function `swiri-ops`.
+- Autorização validada no servidor com base no workspace e no papel do usuário.
+- A consulta da execução é limitada pelo `workspace_id`.
+- A atualização só ocorre quando o estado ainda é `proposed`, evitando decisões concorrentes sobre uma proposta já alterada.
+- A função mantém `execution_mode = manual_only` ao registrar a decisão.
+- O snapshot do roteiro é preservado em `step_snapshot`.
+
+## Limites e homologação pendente
+
+Este controle não substitui teste de isolamento com contas reais, revisão independente de segurança ou teste de recuperação de backup. Não há executor de comandos habilitado. Antes de qualquer automação futura, será necessário projeto separado de executor com catálogo fechado de ações, validação de parâmetros, idempotência persistente, limites de escopo, trilha de auditoria, aprovação independente e mecanismo de interrupção.
+
+## Versão
+
+- Edge Function: `swiri-ops` v2.
+- Alteração: bloqueio de autoaprovação/autorrejeição.
