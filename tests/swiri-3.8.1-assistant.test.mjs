@@ -9,5 +9,5 @@ test("somente leitura e sem execução de ações",()=>{assert.match(edge,/read_
 test("UI chama somente endpoint SWIRI",()=>{assert.match(ui,/functions\/v1\/swiri-assistant/);assert.match(ui,/storageKey:"swiri-auth-v1"/);});
 
 test("modelo Gemini configurado é o modelo estável 3.8 Flash",()=>{assert.ok(edge.includes('gemini-3.8-flash'));assert.ok(!edge.includes('gemini-2.5-flash'));});
-test("consultas do assistente usam colunas explícitas",()=>{assert.ok(edge.includes('.select(columns[table])'));assert.ok(!edge.includes('.select("*")'));});
+test("consultas do assistente usam colunas explícitas",()=>{assert.ok(edge.includes("select(cfg.select)"));assert.ok(edge.includes(".limit(10)"));assert.ok(!edge.includes('.select("*")'));});
 test("limite da mensagem é validado antes da sanitização",()=>{assert.ok(edge.includes('rawMessage.length>4000'));});
