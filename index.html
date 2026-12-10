@@ -383,6 +383,20 @@
           </div>
         </div>
         <div class="card" style="margin-top:16px">
+          <h3>Cadastro de dependências</h3>
+          <p class="engine-desc">Registre que o ativo A depende do ativo B. A relação será percorrida no sentido inverso para estimar quem sofre impacto se B ficar indisponível.</p>
+          <div class="grid grid-2">
+            <div class="field"><label>Ativo dependente (A)</label><select id="depSource"><option value="">Selecione</option></select></div>
+            <div class="field"><label>Ativo necessário (B)</label><select id="depTarget"><option value="">Selecione</option></select></div>
+            <div class="field"><label>Tipo de dependência</label><select id="depType"><option value="depends_on">Depende de</option><option value="network">Rede</option><option value="identity">Identidade</option><option value="database">Banco de dados</option><option value="application">Aplicação</option><option value="infrastructure">Infraestrutura</option></select></div>
+            <div class="field"><label>Peso (0,1 a 5)</label><input id="depWeight" type="number" min="0.1" max="5" step="0.1" value="1"></div>
+            <div class="field"><label>Confiança (0 a 1)</label><input id="depConfidence" type="number" min="0" max="1" step="0.05" value="0.8"></div>
+            <div class="field"><label>Origem da evidência</label><select id="depEvidence"><option value="operator_declared">Declarada por operador</option><option value="discovered">Descoberta por integração</option><option value="inferred">Inferida (não confirmada)</option></select></div>
+          </div>
+          <button class="btn btn-primary" id="depSaveBtn">Registrar dependência</button>
+          <span id="depStatus" class="engine-desc" aria-live="polite"></span>
+        </div>
+        <div class="card" style="margin-top:16px">
           <h3>Resultados e evidências</h3>
           <p class="engine-desc" id="intelEvidenceSummary">Os resultados serão apresentados após a execução.</p>
           <div style="overflow-x:auto"><table><thead><tr><th>Ativo afetado</th><th>Criticidade</th><th>Profundidade</th><th>Confiança</th><th>Impacto</th></tr></thead><tbody id="intelImpactTable"><tr><td colspan="5">Nenhuma simulação executada.</td></tr></tbody></table></div>
@@ -662,7 +676,7 @@ const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const dt=v=>v?new Date(v).toLocaleString("pt-BR"):"—";
 const sev=v=>({critical:"Crítica",high:"Alta",medium:"Média",low:"Baixa"}[v]||v||"—");
 let session=null,user=null,workspace=null,workspaces=[],dash={incidents:[],actions:[],telemetry:[],totals:{}};
-let assets=[],integrations=[],detections=[],rules=[],playbooks=[],runs=[],audit=[],qa=[];
+let assets=[],integrations=[],detections=[],rules=[],playbooks=[],runs=[],audit=[],qa=[],dependencies=[];
 let lastSyncHealth={ok:false,failures:0,checkedAt:null};
 function notice(msg,type="info"){const n=document.createElement("div");n.className="toast "+type;n.textContent=msg;$("#toastWrap").appendChild(n);setTimeout(()=>n.remove(),4000);}
 function status(msg,ok=false){$("#connectionStatus").textContent=(ok?"● ":"◌ ")+msg;$("#connectionStatus").style.color=ok?"var(--success)":"var(--alert)";}
@@ -706,7 +720,7 @@ let bootPromise=null;async function boot(){if(bootPromise)return bootPromise;boo
  workspace=workspaces.find(x=>x.id===workspace?.id)||workspaces[0];$("#workspaceSelect").innerHTML=workspaces.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");$("#workspaceSelect").value=workspace.id;$("#workspaceSelect").disabled=false;await load();authClose();
  }catch(e){status("Falha de inicialização");notice(e?.message||String(e),"danger");log(e?.stack||e?.message||String(e),"t-crit");}finally{bootPromise=null;}})();return bootPromise;}
 async function load(){if(!workspace)return;status("Sincronizando…");const jobs=await Promise.allSettled([
- api("dashboard?workspace_id="+encodeURIComponent(workspace.id)),query("swiri_assets"),query("swiri_integrations"),query("swiri_detections"),query("swiri_detection_rules"),query("swiri_playbooks"),query("swiri_playbook_runs"),query("swiri_qa_runs"),
+ api("dashboard?workspace_id="+encodeURIComponent(workspace.id)),query("swiri_assets"),query("swiri_integrations"),query("swiri_detections"),query("swiri_detection_rules"),query("swiri_playbooks"),query("swiri_playbook_runs"),query("swiri_qa_runs"),query("swiri_asset_dependencies"),
  sb.from("swiri_audit_events").select("*").eq("workspace_id",workspace.id).order("created_at",{ascending:false}).limit(100)
 ]);
 const take=(i)=>jobs[i].status==="fulfilled"?jobs[i].value:null;
@@ -714,7 +728,7 @@ const syncFailures=jobs.filter((j,i)=>j.status==="rejected"||(j.status==="fulfil
 lastSyncHealth={ok:syncFailures===0,failures:syncFailures,checkedAt:new Date().toISOString()};
 if(take(0))dash=take(0);else log("Dashboard: "+jobs[0].reason.message,"t-crit");
 assets=take(1)||[];integrations=take(2)||[];detections=take(3)||[];rules=take(4)||[];playbooks=take(5)||[];runs=take(6)||[];qa=take(7)||[];
-const ar=take(8);audit=ar&&!ar.error?(ar.data||[]):[];
+dependencies=take(8)||[];const ar=take(9);audit=ar&&!ar.error?(ar.data||[]):[];
 render();status(syncFailures===0?"Backend conectado":"Sincronização parcial",syncFailures===0);log("Sincronizados "+dash.incidents.length+" incidentes, "+dash.telemetry.length+" eventos e "+detections.length+" detecções; falhas de consulta: "+syncFailures+".",syncFailures===0?"t-ok":"t-warn");}
 function render(){renderDash();renderIncidents();renderApprovals();renderEngines();renderAudit();renderIntegrations();renderAssets();renderDetections();renderRules();renderPlaybooks();renderQa();renderHealth();renderReports();renderIntelligenceSelectors();}
 function renderDash(){const inc=dash.incidents||[],act=dash.actions||[];$("#mActive").textContent=dash.totals?.active_incidents??inc.filter(x=>!["resolved","closed"].includes(x.status)).length;$("#mPending").textContent=act.filter(x=>x.status==="proposed").length+runs.filter(x=>x.status==="proposed").length;$("#mAuto").textContent="0";const c=detections.map(x=>Number(x.confidence));$("#mConf").textContent=c.length?(c.reduce((a,b)=>a+b,0)/c.length).toFixed(2):"—";const counts={critical:0,high:0,medium:0,low:0};inc.filter(x=>!["resolved","closed"].includes(x.status)).forEach(x=>counts[x.severity]++);const total=Math.max(1,Object.values(counts).reduce((a,b)=>a+b,0));$("#severityDistribution").innerHTML=Object.entries(counts).map(([k,v])=>'<div><div class="engine-stat"><span>'+sev(k)+'</span><span>'+v+'</span></div><div class="progress"><div style="width:'+(v/total*100)+'%;background:'+(k==="critical"?"var(--critical)":k==="high"?"var(--alert)":k==="medium"?"#d4a72c":"var(--success)")+'"></div></div></div>').join("");}
@@ -920,6 +934,8 @@ function renderIntelligenceSelectors(){
  ev.innerHTML='<option value="">Selecione um evento</option>'+(dash.telemetry||[]).map(x=>'<option value="'+esc(x.id)+'">'+esc((x.event_type||"evento")+" · "+dt(x.observed_at))+'</option>').join("");
  as.innerHTML='<option value="">Selecione um ativo</option>'+assets.map(x=>'<option value="'+esc(x.id)+'">'+esc((x.name||x.asset_key)+" · "+(x.criticality||"sem criticidade"))+'</option>').join("");
  if(previous)ev.value=previous;if(oldAsset)as.value=oldAsset;
+ ["depSource","depTarget"].forEach(id=>{const el=$("#"+id);if(el){const old=el.value;el.innerHTML='<option value="">Selecione</option>'+assets.map(x=>'<option value="'+esc(x.id)+'">'+esc((x.name||x.asset_key)+" · "+(x.criticality||"sem criticidade"))+'</option>').join("");if(old)el.value=old;}});
+ $("#intelDeps").textContent=String(dependencies.length);
  $("#intelEvents").textContent=String(document.querySelectorAll("#intelBehaviorResult [data-observation]").length);
  $("#intelDeps").textContent="—";
 }
@@ -931,6 +947,14 @@ $("#intelAnalyzeBtn").onclick=async()=>{
  $("#intelEvents").textContent=String(Number($("#intelEvents").textContent||0)+1);if(x.baseline_status==="active")$("#intelBaselines").textContent=String(Number($("#intelBaselines").textContent||0)+1);if(x.classification==="review_recommended"||x.classification==="high_deviation")$("#intelReviews").textContent=String(Number($("#intelReviews").textContent||0)+1);
  log("UEBA Lite: "+x.classification+" · score "+x.anomaly_score+" · baseline "+x.baseline_status,"t-info");
  }catch(e){$("#intelBehaviorResult").textContent="Falha: "+e.message;notice(e.message,"danger");}finally{b.disabled=false;}
+};
+$("#depSaveBtn").onclick=async()=>{
+ const b=$("#depSaveBtn"),source=$("#depSource").value,target=$("#depTarget").value,weight=Number($("#depWeight").value),confidence=Number($("#depConfidence").value);
+ if(!source||!target||source===target)return notice("Selecione dois ativos diferentes.","warn");
+ if(!Number.isFinite(weight)||weight<0.1||weight>5||!Number.isFinite(confidence)||confidence<0||confidence>1)return notice("Peso ou confiança fora do intervalo permitido.","warn");
+ b.disabled=true;$("#depStatus").textContent="Validando e registrando relação…";
+ try{const r=await sb.from("swiri_asset_dependencies").upsert({workspace_id:workspace.id,source_asset_id:source,target_asset_id:target,dependency_type:$("#depType").value,criticality_weight:weight,confidence,evidence_source:$("#depEvidence").value},{onConflict:"workspace_id,source_asset_id,target_asset_id,dependency_type"});if(r.error)throw r.error;await load();$("#depStatus").textContent="Dependência registrada. O simulador já pode considerar esta relação.";notice("Dependência registrada.","success");}
+ catch(e){$("#depStatus").textContent="Falha: "+e.message;notice(e.message,"danger");}finally{b.disabled=false;}
 };
 $("#intelSimulateBtn").onclick=async()=>{
  const b=$("#intelSimulateBtn"),assetId=$("#intelAssetSelect").value;if(!assetId)return notice("Selecione o ativo de origem.","warn");
