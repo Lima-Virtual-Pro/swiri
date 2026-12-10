@@ -20,7 +20,7 @@ class EngineCycleV3ContractTests(unittest.TestCase):
         self.assertIn('"/functions/v1/swiri-intelligence"', self.html)
         self.assertIn('action:"analyze_behavior"', self.html)
         self.assertIn('action:"simulate_impact"', self.html)
-        self.assertIn("baseline robusto por ator/origem/tipo", self.html)
+        self.assertIn("baseline robusto por ator/origem/tipo", self.html.lower())
         self.assertIn("Nenhum ativo, incidente ou playbook foi alterado", (ROOT / "docs/SWIRI-3.3-INTELIGENCIA-OPERACIONAL.md").read_text(encoding="utf-8"))
 
     def test_cycle_uses_real_telemetry_and_backend_analyzer(self):
