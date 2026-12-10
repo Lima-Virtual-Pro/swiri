@@ -12,4 +12,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: node --check swiri-3.8.js
       - run: node --test tests/swiri-3.8-contract.test.mjs
