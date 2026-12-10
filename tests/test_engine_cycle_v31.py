@@ -23,8 +23,8 @@ class EngineCycleV31ContractTests(unittest.TestCase):
         self.assertIn('setEngine("scoring","done",detections.length', self.html)
 
     def test_ueba_and_digital_twin_are_not_misrepresented(self):
-        self.assertIn('setEngine("ueba","blocked"', self.html)
-        self.assertIn("Baseline/UEBA não implementado", self.html)
+        self.assertIn('setEngine("ueba","context"', self.html)
+        self.assertIn("baseline UEBA contínuo pendente", self.html)
         self.assertIn("sem simulação", self.html.lower())
 
     def test_mobile_engine_layout_prevents_page_level_horizontal_overflow(self):
