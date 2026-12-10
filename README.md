@@ -1,4 +1,4 @@
-# SWIRI 2.0 — Security Web Intelligent Response Interface
+# SWIRI 3.4 — Security Web Intelligent Response Interface
 
 **Copyright © 2026 Nailson Lima**  
 **Contato:** onsite.limavirtual@gmail.com
@@ -20,7 +20,7 @@ Os documentos são informativos e devem ser conferidos contra a identidade jurí
 - **Frontend:** GitHub Pages, arquivo `index.html`, branch `portfoliolimavirtual`.
 - **Identidade e dados:** Supabase Auth + PostgreSQL, com RLS e isolamento por workspace.
 - **API de operações:** `swiri-api` — workspace, dashboard, incidentes, propostas de ação e decisões.
-- **Análise:** `swiri-analyze` — avaliação autenticada de eventos já persistidos e geração de detecções por regras.
+- **Análise:** `swiri-analyze` — avaliação autenticada de eventos persistidos e detecções por regras; `swiri-intelligence` — UEBA Lite 2 e Digital Twin Graph.
 - **Playbooks:** `swiri-ops` — proposta e decisão de execuções, sempre em modo `manual_only`.
 - **Ingestão externa:** `swiri-ingest` — provisionamento/revogação de tokens e recebimento de eventos via webhook.
 
@@ -40,6 +40,20 @@ O banco utiliza tabelas com prefixo `swiri_` para manter o domínio separado de 
 10. Incidentes, propostas de ação, decisões e trilha de auditoria com hash encadeado.
 11. Playbooks com aprovação humana e registro do resultado/decisão.
 12. QA de prontidão com histórico por workspace.
+
+## UEBA Lite 2 — qualidade da baseline
+
+A baseline comportamental é calculada por workspace, ator pseudonimizado, origem e tipo de evento. A versão 2 evita considerar uma amostra curta como comportamento normal: exige simultaneamente **30 eventos atribuídos, 24 horas de histórico, 2 dias ativos e 6 intervalos ativos de 10 minutos**. Até cumprir todos os critérios, o perfil permanece em aquecimento e o score de anomalia é zero/não interpretável; isso não significa risco zero nem comportamento benigno.
+
+A mediana e o desvio absoluto mediano (MAD) são calculados sobre intervalos de 10 minutos com atividade, evitando que centenas de intervalos vazios reduzam artificialmente a referência. Eventos sem ator identificável não são misturados a perfis de usuários. A ingestão atualiza o perfil no backend; a análise autenticada grava a observação correspondente. Nenhum rótulo benigno é atribuído automaticamente.
+
+## Regras de GitHub no workspace principal
+
+Foram adicionadas regras específicas para alertas de secret scanning, code scanning, vulnerabilidades de dependências, alteração de repositório para público e remoção de branch. Um push comum não gera alerta por si só. A regra de remoção de branch exige confirmação de mudança planejada. O mapeamento depende de o conector entregar o campo `payload.event_name` conforme esperado; validar com eventos reais antes de tratar a cobertura como completa.
+
+## Relatório operacional 2.0
+
+O relatório de apoio à decisão acrescenta maturidade da baseline, amostra, dias ativos, duração do histórico, cobertura de regras por tipo de evento, dependências cadastradas e recomendações priorizadas. A exportação permanece limitada aos registros carregados na sessão/workspace; não é laudo, certificação nem histórico integral.
 
 ## Ingestão de telemetria
 
