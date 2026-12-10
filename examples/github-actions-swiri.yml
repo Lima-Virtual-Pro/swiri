@@ -19,7 +19,7 @@ jobs:
     steps:
       - name: Send normalized event to SWIRI
         env:
-          SWIRI_INGEST_URL: ${{ secrets.SWIRI_INGEST_URL }}
+          SWIRI_INGEST_URL: ${{ vars.SWIRI_INGEST_URL }}
           SWIRI_INGEST_TOKEN: ${{ secrets.SWIRI_INGEST_TOKEN }}
           REPOSITORY: ${{ github.repository }}
           ACTOR: ${{ github.actor }}
