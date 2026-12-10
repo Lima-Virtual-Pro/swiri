@@ -1,4 +1,4 @@
-# SWIRI 3.4 — Security Web Intelligent Response Interface
+# SWIRI 3.5 — Reliability, Security & Intelligence Validation
 
 **Copyright © 2026 Nailson Lima**  
 **Contato:** onsite.limavirtual@gmail.com
@@ -40,6 +40,44 @@ O banco utiliza tabelas com prefixo `swiri_` para manter o domínio separado de 
 10. Incidentes, propostas de ação, decisões e trilha de auditoria com hash encadeado.
 11. Playbooks com aprovação humana e registro do resultado/decisão.
 12. QA de prontidão com histórico por workspace.
+
+## SWIRI 3.5 — Reliability & Intelligence Validation
+
+### QA com bloqueios explícitos
+O QA 3.5 diferencia `passed`, `failed` e `blocked`. Verificações não executadas ou sem evidência positiva não são contadas como aprovação. O histórico persiste aprovados, falhas, bloqueios e evidências por verificação.
+
+### Validação de regras sem escrita
+A Edge Function autenticada `swiri-analyze` oferece a ação `validate_rules`, restrita a owner/admin/analyst do workspace. O modo `read_only_dry_run`:
+- executa fixtures positivas e negativas do comparador;
+- valida a estrutura das regras habilitadas;
+- mede amostras dos últimos 7 dias (máximo 500 eventos);
+- informa regras sem amostra, regras com amostra sem correspondência e grupos de eventos sem regra correspondente;
+- não grava detecções, incidentes ou ações.
+
+Fixtures sintéticas validam o comparador, não comprovam eficácia contra ataques reais. Eventos positivos controlados e autorizados continuam necessários para medir falsos positivos, falsos negativos, precisão, recall e latência.
+
+### Contador público protegido
+O contador público não chama mais a função SECURITY DEFINER diretamente do navegador. A chamada passa pela Edge Function `swiri-public`, com limite atômico de 30 requisições por minuto por IP. O IP é usado apenas para gerar hash com segredo do servidor e não é persistido em texto claro. A função RPC interna de incremento agora é executável somente por `service_role`.
+
+### Credenciais e RLS
+`swiri_integration_credentials` permanece inacessível aos papéis `anon` e `authenticated`; política explícita de negação e privilégios restritos documentam esse isolamento. O acesso de integração é realizado apenas no backend com `service_role`. Tabelas internas do contador também negam acesso direto ao cliente.
+
+### Índices de integridade/performance
+Foram adicionados índices nas chaves estrangeiras usadas pelo grafo de dependências e pela associação das observações UEBA aos eventos.
+
+### Critérios de homologação
+- Não declarar QA aprovado se houver qualquer bloqueio.
+- Não interpretar ausência de detecção como ausência de ameaça.
+- Não interpretar score de risco como probabilidade calibrada.
+- Não habilitar resposta autônoma sem testes de segurança, reversibilidade, aprovação e auditoria.
+- Não declarar cobertura completa sem eventos de teste positivos e negativos para cada fonte e regra.
+
+### Testes locais de contrato
+Executar com Node.js:
+```bash
+node --test tests/swiri-rule-engine-contract.test.mjs
+```
+A suíte cobre as 11 regras configuradas, cenários positivos/negativos, rejeição de push rotineiro e filtros de origem/tipo de evento. É uma verificação do contrato lógico; a homologação de produção depende também do QA autenticado no workspace.
 
 ## UEBA Lite 2 — qualidade da baseline
 
