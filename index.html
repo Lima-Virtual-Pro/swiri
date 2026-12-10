@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="referrer" content="no-referrer">
-<title>SWIRI 3.8.0 — Evidence &amp; Resilience</title>
+<title>SWIRI 3.8.1 — Intelligence Assistant</title>
 <meta name="author" content="Nailson Lima">
-<meta name="swiri-build" content="2026.12.10.38">
+<meta name="swiri-build" content="2026.12.10.381">
 <meta name="description" content="SWIRI — Plataforma inteligente de resposta a incidentes de segurança cibernética. Copyright © 2026 Nailson Lima.">
 <style>
   :root{
@@ -1026,7 +1026,7 @@ $("#runQaBtn").onclick=async()=>{
   if(!s)add("Workspace",false,"Entre no SWIRI antes de executar o QA.");
   else if(!workspace?.id)add("Workspace",false,"Nenhum workspace foi carregado para a sessão.");
   else{
-   const endpoints=[["API SWIRI","swiri-api/health",true],["Inteligência SWIRI 3.8.0","swiri-intelligence/health",true],["Operações SWIRI","swiri-ops/health",true],["Ingestão webhook","swiri-ingest/health",false]];
+   const endpoints=[["API SWIRI","swiri-api/health",true],["Inteligência SWIRI 3.8.1","swiri-intelligence/health",true],["Operações SWIRI","swiri-ops/health",true],["Ingestão webhook","swiri-ingest/health",false]];
    for(const [name,path,requiresJwt] of endpoints){
     try{const headers={apikey:KEY};if(requiresJwt)headers.Authorization="Bearer "+s.access_token;const response=await fetch(URL+"/functions/v1/"+path,{headers});const payload=await response.json().catch(()=>({}));add(name,response.ok&&payload.ok===true,response.ok?"Endpoint respondeu":"HTTP "+response.status);}
     catch(error){add(name,false,error?.message||String(error));}
