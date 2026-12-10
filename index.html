@@ -228,7 +228,7 @@
   .field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--secondary)}
 
   .app-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:7px 18px;background:#090d12;border-top:1px solid var(--border);font-size:10px;color:var(--text-dim)}
-  .app-footer a{color:var(--secondary);text-decoration:none}.app-footer a:hover{text-decoration:underline}
+  .app-footer a{color:var(--secondary);text-decoration:none}.app-footer a:hover{text-decoration:underline}\n  .access-counter{white-space:nowrap;color:#778391;font-variant-numeric:tabular-nums}.access-counter strong{color:#9aa7b4;font-weight:600}
   /* ============ RESPONSIVO ============ */
   @media(max-width:900px){
     .main{grid-template-columns:1fr}
@@ -549,7 +549,7 @@
       </div>
    </div>
   </div>
-  <footer class="app-footer"><span>Copyright © 2026 Nailson Lima</span><span><a href="mailto:onsite.limavirtual@gmail.com">onsite.limavirtual@gmail.com</a></span><span><a href="termos.html">Termos de Uso</a> · <a href="privacidade.html">Política de Privacidade</a></span></footer>
+  <footer class="app-footer"><span>Copyright © 2026 Nailson Lima</span><span class="access-counter" title="Contagem agregada; no máximo um registro por navegador a cada 24 horas">Acessos: <strong id="publicAccessCount" aria-live="polite">—</strong></span><span><a href="mailto:onsite.limavirtual@gmail.com">onsite.limavirtual@gmail.com</a></span><span><a href="termos.html">Termos de Uso</a> · <a href="privacidade.html">Política de Privacidade</a></span></footer>
 </div>
 
 <!-- ============ AUTENTICAÇÃO ============ -->
@@ -602,6 +602,25 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.95.0";
 const URL="https://xacuawtdrdqjoyxmkykg.supabase.co";
 const KEY="sb_publishable_G_jbQLjCpqVYxSGT4LC7bw_9YBmjZWI";
 const sb=createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:"pkce"}});
+async function updatePublicAccessCounter(){
+  const output=document.getElementById("publicAccessCount");
+  if(!output)return;
+  try{
+    const storageKey="swiri_public_counter_visitor_v1";
+    let visitorId=localStorage.getItem(storageKey);
+    if(!visitorId){
+      visitorId=globalThis.crypto?.randomUUID?.()||"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==="x"?r:(r&3|8)).toString(16);});
+      localStorage.setItem(storageKey,visitorId);
+    }
+    const {data,error}=await sb.rpc("swiri_register_public_access",{p_visitor_id:visitorId});
+    if(error)throw error;
+    const total=Number(data);
+    if(Number.isFinite(total)&&total>=0)output.textContent=total.toLocaleString("pt-BR");
+  }catch(error){
+    output.textContent="—";
+  }
+}
+void updatePublicAccessCounter();
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const dt=v=>v?new Date(v).toLocaleString("pt-BR"):"—";
