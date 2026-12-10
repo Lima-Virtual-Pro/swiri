@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <title>SWIRI 3.5 — Security Web Intelligent Response Interface</title>
 <meta name="author" content="Nailson Lima">
-<meta name="swiri-build" content="2026.12.10.9">
+<meta name="swiri-build" content="2026.12.10.10">
 <meta name="description" content="SWIRI — Plataforma inteligente de resposta a incidentes de segurança cibernética. Copyright © 2026 Nailson Lima.">
 <style>
   :root{
@@ -1013,6 +1013,12 @@ $("#runQaBtn").onclick=async()=>{
     const denied=Boolean(probe.error)||Number(probe.count||0)===0;
     add("Isolamento de credenciais",denied,probe.error?"Acesso direto negado; credenciais permanecem no backend.":denied?"Nenhuma credencial exposta ao cliente.":"ATENÇÃO: credenciais retornaram ao cliente.");
    }catch(error){add("Isolamento de credenciais",true,"Consulta direta bloqueada pelo banco.");}
+   const inactiveIntegrations=integrations.filter(x=>x.status!=="active");
+   add("Integrações ativas",inactiveIntegrations.length===0?true:null,inactiveIntegrations.length+" integração(ões) não estão ativas; validar autorização e provisionamento.");
+   const activeBaselines=behaviorProfiles.filter(x=>x.baseline_status==="active").length;
+   add("Baseline UEBA madura",activeBaselines>0?true:null,activeBaselines+" perfil(is) ativo(s) de "+behaviorProfiles.length+"; baseline em aquecimento não gera score interpretável.");
+   add("Digital Twin com dependências",dependencies.length>0?true:null,dependencies.length+" relação(ões) de dependência cadastradas; simulação sem grafo não comprova impacto.");
+   add("Evidência de detecção positiva",detections.length>0?true:null,detections.length+" detecção(ões) persistidas; ausência de detecção não comprova ausência de ameaça.");
    try{
     const response=await fetch(URL+"/functions/v1/swiri-analyze",{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+s.access_token,"Content-Type":"application/json"},body:JSON.stringify({workspace_id:workspace.id,action:"validate_rules"})});
     const payload=await response.json().catch(()=>({}));
