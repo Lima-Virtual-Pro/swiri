@@ -17,7 +17,7 @@ class PlaybookGovernanceContractTests(unittest.TestCase):
         self.assertIn("analyst", self.governance)
 
     def test_decision_roles_are_restricted(self):
-        self.assertIn("Somente usuários `owner` ou `admin`", self.governance)
+        self.assertIn("Usuários autenticados com papel `owner` ou `admin`", self.governance)
 
     def test_authenticated_owner_admin_can_decide_own_proposal(self):
         self.assertIn("inclusive quando forem os próprios proponentes", self.governance)
