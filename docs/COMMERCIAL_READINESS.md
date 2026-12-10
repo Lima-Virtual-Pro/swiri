@@ -30,7 +30,7 @@
 | Trust Center | Documentação inicial | Publicação, revisão jurídica/técnica e atualização contínua |
 | System Health | Primeira camada implementada | Sondas server-side, histórico, alertas, métricas e SLOs |
 | Trust Center | Documentação inicial | Publicação, revisão jurídica/técnica e atualização contínua |
-| SBOM | Implementação adicionada | Workflow gera SBOM CycloneDX e publica artefato por execução; validar conteúdo e retenção por release |\n| Varredura de vulnerabilidades | Pendente | Scanner de dependências/imagens, triagem, política de severidade e correção com reteste |
+| SBOM | Implementação adicionada | Workflow gera SBOM CycloneDX e publica artefato por execução; validar conteúdo e retenção por release |\n| Varredura de vulnerabilidades | Scanner automatizado adicionado | Trivy em push, PR, agenda semanal e execução manual; exigir HIGH/CRITICAL corrigíveis; validar resultados e tratar falsos positivos |
 | Backup e recuperação | Pendente | Restauração ensaiada, RPO/RTO e evidência assinada |
 | Pentest | Pendente | Relatório independente, correções e reteste |
 | LGPD e contratos | Parcial | Inventário de dados, retenção, DPA, subprocessadores e canal de titulares |
@@ -102,3 +102,13 @@ O projeto Supabase utilizado é compartilhado com outros aplicativos Lima Virtua
 - O SBOM é um inventário de composição; **não equivale a uma varredura de vulnerabilidades nem a uma certificação de segurança**.
 - O workflow de QA agora é acionado também por mudanças na governança de playbooks e nas migrações SQL, evitando que alterações nesses contratos fiquem fora da bateria automatizada.
 - Os testes de contrato verificam documentação e estrutura das migrações. Não substituem testes de integração autenticados nem comprovam isolamento multi-workspace.
+
+
+## Scanner automatizado — 10/12/2026
+
+- Criado `.github/workflows/swiri-security-scan.yml`.
+- Scanner: Trivy filesystem, com verificações de vulnerabilidades, misconfigurações e segredos.
+- Gatilhos: push na branch principal de trabalho, pull request, execução manual e agenda semanal.
+- O pipeline considera HIGH e CRITICAL e ignora vulnerabilidades sem correção disponível para o gate de falha; o relatório SARIF é preservado como artefato e enviado ao GitHub Code Scanning quando disponível.
+- Uma falha do scanner bloqueia o job. Achados precisam de triagem: confirmar componente afetado, versão, explorabilidade e correção; não presumir que todo alerta seja explorável.
+- Limitação: o scanner de filesystem não realiza pentest dinâmico, não testa autenticação/RLS em runtime e não substitui análise de imagens de container ou infraestrutura cloud não incluídas no repositório.
