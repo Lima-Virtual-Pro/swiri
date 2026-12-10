@@ -112,3 +112,13 @@ O projeto Supabase utilizado é compartilhado com outros aplicativos Lima Virtua
 - O pipeline considera HIGH e CRITICAL e ignora vulnerabilidades sem correção disponível para o gate de falha; o relatório SARIF é preservado como artefato e enviado ao GitHub Code Scanning quando disponível.
 - Uma falha do scanner bloqueia o job. Achados precisam de triagem: confirmar componente afetado, versão, explorabilidade e correção; não presumir que todo alerta seja explorável.
 - Limitação: o scanner de filesystem não realiza pentest dinâmico, não testa autenticação/RLS em runtime e não substitui análise de imagens de container ou infraestrutura cloud não incluídas no repositório.
+
+
+## Evidência da primeira varredura — 10/12/2026
+
+- Execução: [SWIRI Security Scanner #48449335384](https://github.com/onsitelimavirtual/swiri/actions/runs/48449335384).
+- Resultado do job: **success**; instalação do Trivy, varredura filesystem, upload SARIF e retenção do artefato concluídos.
+- Resultado SARIF inspecionado: **0 resultados** reportados pelo Trivy nesta execução.
+- Artefato: `swiri-trivy-sarif-4`, retenção configurada para 30 dias.
+- Escopo efetivo: filesystem do repositório, incluindo dependências/arquivos reconhecidos pelo Trivy, misconfigurações e padrões de segredos; severidades HIGH e CRITICAL, com `--ignore-unfixed`.
+- Interpretação: zero resultados significa que nenhuma ocorrência dentro desse escopo e desses filtros foi reportada nesta execução. Não comprova ausência de vulnerabilidades, não testa serviços em runtime, não valida RLS/autorização e não substitui pentest.
