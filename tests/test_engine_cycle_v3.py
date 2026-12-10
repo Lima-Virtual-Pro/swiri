@@ -15,10 +15,13 @@ class EngineCycleV3ContractTests(unittest.TestCase):
         for engine in ("correlation", "heuristics", "ueba", "scoring", "playbooks", "impact"):
             self.assertIn('id:"' + engine + '"', self.html)
 
-    def test_ueba_and_digital_twin_are_not_claimed_as_implemented(self):
-        self.assertIn('setEngine("ueba","context"', self.html)
-        self.assertIn("baseline estatístico contínuo ainda não implementado", self.html)
-        self.assertIn("simulação de dependências ainda não implementada", self.html)
+    def test_ueba_lite_and_digital_twin_graph_are_integrated(self):
+        self.assertIn('setEngine("ueba",metrics.behaviorErrors?"failed":"done"', self.html)
+        self.assertIn('"/functions/v1/swiri-intelligence"', self.html)
+        self.assertIn('action:"analyze_behavior"', self.html)
+        self.assertIn('action:"simulate_impact"', self.html)
+        self.assertIn("baseline robusto por ator/origem/tipo", self.html)
+        self.assertIn("Nenhum ativo, incidente ou playbook foi alterado", (ROOT / "docs/SWIRI-3.3-INTELIGENCIA-OPERACIONAL.md").read_text(encoding="utf-8"))
 
     def test_cycle_uses_real_telemetry_and_backend_analyzer(self):
         self.assertIn('from("swiri_telemetry_events").select("id,source,event_type,observed_at,payload")', self.html)
