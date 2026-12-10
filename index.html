@@ -348,6 +348,7 @@
       <div class="nav-item" data-page="playbooks"><span class="ico">⚙</span><span class="label">Playbooks</span></div>
       <div class="nav-item" data-page="qa"><span class="ico">✓</span><span class="label">QA / Homologação</span></div>
       <div class="nav-item" data-page="health"><span class="ico">◉</span><span class="label">System Health</span></div>
+      <div class="nav-item" data-page="reports"><span class="ico">▤</span><span class="label">SWIRI Reports</span></div>
       <div class="nav-item" data-page="legal"><span class="ico">§</span><span class="label">Termos e Privacidade</span></div>
     </nav>
 
@@ -497,6 +498,39 @@
         </div>
       </div>
 
+      <div class="page" id="page-reports">
+        <h2 class="page-title">SWIRI Reports</h2>
+        <p class="page-desc">Relatórios gerados a partir dos dados efetivamente carregados do workspace. Exporte um pacote JSON, uma planilha CSV ou uma versão para impressão/PDF.</p>
+        <div class="grid grid-3" style="margin-bottom:16px">
+          <div class="card"><h3>Incidentes</h3><div class="metric cyan" id="reportIncidents">—</div><div class="metric-sub">Registros carregados</div></div>
+          <div class="card"><h3>Detecções</h3><div class="metric amber" id="reportDetections">—</div><div class="metric-sub">Registros carregados</div></div>
+          <div class="card"><h3>Eventos</h3><div class="metric green" id="reportTelemetry">—</div><div class="metric-sub">Telemetria no dashboard</div></div>
+        </div>
+        <div class="card" style="margin-bottom:16px">
+          <h3>Exportação</h3>
+          <p class="page-desc" style="margin:8px 0 14px">Os arquivos incluem apenas resumos operacionais e campos selecionados. Revise o conteúdo antes de compartilhar externamente.</p>
+          <div class="modal-actions">
+            <button class="btn btn-primary" type="button" id="reportJsonBtn">Exportar pacote JSON</button>
+            <button class="btn btn-ghost" type="button" id="reportCsvBtn">Exportar resumo CSV</button>
+            <button class="btn btn-ghost" type="button" id="reportPrintBtn">Visualizar / salvar PDF</button>
+          </div>
+          <p class="page-desc" id="reportStatus" role="status" aria-live="polite" style="margin-top:12px">Aguardando sincronização do workspace.</p>
+        </div>
+        <div class="card">
+          <h3>Conteúdo do relatório</h3>
+          <table><thead><tr><th>Seção</th><th>Quantidade</th><th>Origem</th></tr></thead><tbody id="reportSections"></tbody></table>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <h3>Limites de interpretação</h3>
+          <ul style="padding-left:20px;color:var(--text-dim);font-size:12px;line-height:1.9">
+            <li>O relatório reflete os registros carregados, não necessariamente todo o histórico do banco.</li>
+            <li>Score e confiança representam os valores gravados pelo mecanismo determinístico; não são probabilidades calibradas.</li>
+            <li>Relatório exportado não constitui laudo independente, certificação ou atestado de ausência de incidentes.</li>
+            <li>Dados sensíveis podem existir em descrições e evidências; aplique revisão e controle de acesso antes do compartilhamento.</li>
+          </ul>
+        </div>
+      </div>
+
       <div class="page" id="page-legal">
         <h2 class="page-title">Termos, Privacidade e Direitos</h2>
         <p class="page-desc">Documentos do SWIRI para leitura dentro da aplicação. Última revisão: 09/12/2026.</p>
@@ -624,7 +658,7 @@ if(take(0))dash=take(0);else log("Dashboard: "+jobs[0].reason.message,"t-crit");
 assets=take(1)||[];integrations=take(2)||[];detections=take(3)||[];rules=take(4)||[];playbooks=take(5)||[];runs=take(6)||[];qa=take(7)||[];
 const ar=take(8);audit=ar&&!ar.error?(ar.data||[]):[];
 render();status("Backend conectado",true);log("Sincronizados "+dash.incidents.length+" incidentes, "+dash.telemetry.length+" eventos e "+detections.length+" detecções.","t-ok");}
-function render(){renderDash();renderIncidents();renderApprovals();renderEngines();renderAudit();renderIntegrations();renderAssets();renderDetections();renderRules();renderPlaybooks();renderQa();renderHealth();}
+function render(){renderDash();renderIncidents();renderApprovals();renderEngines();renderAudit();renderIntegrations();renderAssets();renderDetections();renderRules();renderPlaybooks();renderQa();renderHealth();renderReports();}
 function renderDash(){const inc=dash.incidents||[],act=dash.actions||[];$("#mActive").textContent=dash.totals?.active_incidents??inc.filter(x=>!["resolved","closed"].includes(x.status)).length;$("#mPending").textContent=act.filter(x=>x.status==="proposed").length+runs.filter(x=>x.status==="proposed").length;$("#mAuto").textContent="0";const c=detections.map(x=>Number(x.confidence));$("#mConf").textContent=c.length?(c.reduce((a,b)=>a+b,0)/c.length).toFixed(2):"—";const counts={critical:0,high:0,medium:0,low:0};inc.filter(x=>!["resolved","closed"].includes(x.status)).forEach(x=>counts[x.severity]++);const total=Math.max(1,Object.values(counts).reduce((a,b)=>a+b,0));$("#severityDistribution").innerHTML=Object.entries(counts).map(([k,v])=>'<div><div class="engine-stat"><span>'+sev(k)+'</span><span>'+v+'</span></div><div class="progress"><div style="width:'+(v/total*100)+'%;background:'+(k==="critical"?"var(--critical)":k==="high"?"var(--alert)":k==="medium"?"#d4a72c":"var(--success)")+'"></div></div></div>').join("");}
 function renderIncidents(){const tb=$("#incidentTable");tb.innerHTML="";const rows=dash.incidents||[];if(!rows.length){tb.innerHTML='<tr><td colspan="6">Nenhum incidente registrado.</td></tr>';$("#navIncBadge").textContent="0";return;}rows.forEach(i=>{const tr=document.createElement("tr");tr.innerHTML='<td class="mono">'+esc(i.id.slice(0,8))+'</td><td>'+esc(i.title)+'<div class="engine-desc">'+esc(i.description||"")+'</div></td><td><span class="badge '+esc(i.severity)+'">'+sev(i.severity)+'</span></td><td>'+(i.confidence==null?"—":Number(i.confidence).toFixed(2))+'</td><td>'+esc(i.status)+'</td><td><button class="btn btn-ghost btn-sm" data-inc="'+esc(i.id)+'">Analisar</button></td>';tb.appendChild(tr);});$("#navIncBadge").textContent=String(rows.filter(i=>!["resolved","closed"].includes(i.status)).length);tb.querySelectorAll("[data-inc]").forEach(b=>b.onclick=()=>openIncident(b.dataset.inc));}
 function renderApprovals(){const box=$("#approvalList");box.innerHTML="";const acts=(dash.actions||[]).filter(x=>x.status==="proposed"),pending=runs.filter(x=>x.status==="proposed");$("#navAppBadge").textContent=String(acts.length+pending.length);if(!acts.length&&!pending.length){box.innerHTML='<div class="card">Nenhuma aprovação pendente.</div>';return;}acts.forEach(a=>{const c=document.createElement("div");c.className="action-card";c.innerHTML='<b>'+esc(a.title)+'</b><p class="page-desc">'+esc(a.rationale||"")+'</p><button class="btn btn-success btn-sm" data-a="'+esc(a.id)+'" data-d="approve">Aprovar</button> <button class="btn btn-danger btn-sm" data-a="'+esc(a.id)+'" data-d="reject">Rejeitar</button>';box.appendChild(c);});pending.forEach(r=>{const p=playbooks.find(x=>x.id===r.playbook_id);const c=document.createElement("div");c.className="action-card";c.innerHTML='<b>Playbook: '+esc(p?.name||r.playbook_id)+'</b><p class="page-desc">Execução proposta em modo manual.</p><button class="btn btn-success btn-sm" data-r="'+esc(r.id)+'" data-d="approve">Aprovar roteiro</button> <button class="btn btn-danger btn-sm" data-r="'+esc(r.id)+'" data-d="reject">Rejeitar</button>';box.appendChild(c);});box.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>decideAction(b.dataset.a,b.dataset.d));box.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>decideRun(b.dataset.r,b.dataset.d));}
@@ -637,6 +671,28 @@ function renderAssets(){const tb=$("#assetTable");tb.innerHTML=assets.length?"":
 function renderDetections(){const tb=$("#detectionTable");tb.innerHTML=detections.length?"":'<tr><td colspan="6">Nenhuma detecção produzida. Ingira eventos e execute a análise.</td></tr>';detections.forEach(x=>{const tr=document.createElement("tr");tr.innerHTML='<td>'+esc(x.title)+'</td><td>'+sev(x.severity)+'</td><td>'+x.risk_score+'/100</td><td>'+Number(x.confidence).toFixed(2)+'</td><td>'+x.occurrence_count+'</td><td>'+esc(x.status)+'</td>';tb.appendChild(tr);});}
 function renderRules(){const box=$("#ruleList");box.innerHTML="";rules.forEach(r=>{const c=document.createElement("div");c.className="action-card";c.innerHTML='<b>'+esc(r.name)+'</b><div class="engine-desc">'+esc(r.description)+' · '+esc(r.event_type)+'</div><div class="engine-stat"><span>Score '+r.base_score+'/100 · v'+r.version+'</span><span>'+(r.enabled?"Ativa":"Desativada")+'</span></div><button class="btn btn-ghost btn-sm" data-rule="'+esc(r.id)+'" data-on="'+(!r.enabled)+'">'+(r.enabled?"Desativar":"Ativar")+'</button>';box.appendChild(c);});box.querySelectorAll("[data-rule]").forEach(b=>b.onclick=async()=>{const r=await sb.from("swiri_detection_rules").update({enabled:b.dataset.on==="true"}).eq("id",b.dataset.rule).eq("workspace_id",workspace.id);if(r.error)notice(r.error.message,"danger");else{notice("Regra atualizada.");await load();}});}
 function renderPlaybooks(){const box=$("#playbookList");box.innerHTML="";playbooks.forEach(p=>{const c=document.createElement("div");c.className="card";const steps=Array.isArray(p.definition)?p.definition:[];c.innerHTML='<h3>'+esc(p.category)+' · '+sev(p.risk_level)+'</h3><b>'+esc(p.name)+'</b><p class="page-desc">'+esc(p.description)+'</p><ol style="padding-left:20px">'+steps.map(s=>'<li>'+esc(s.action)+'</li>').join("")+'</ol><button class="btn btn-primary btn-sm" data-pb="'+esc(p.id)+'" '+(!p.enabled?"disabled":"")+'>Propor execução manual</button>';box.appendChild(c);});box.querySelectorAll("[data-pb]").forEach(b=>b.onclick=async()=>{try{const r=await ops("/playbook-runs",{workspace_id:workspace.id,playbook_id:b.dataset.pb});notice(r.note||"Proposta registrada.");await load();}catch(e){notice(e.message,"danger");}});}
+function buildReport(){
+ const clean=(value,max=500)=>String(value??"").replace(/[\\r\\n]+/g," ").slice(0,max);
+ const incidents=(dash.incidents||[]).map(x=>({id:x.id,title:clean(x.title,240),severity:x.severity,status:x.status,source:clean(x.source,100),confidence:x.confidence,created_at:x.created_at,updated_at:x.updated_at}));
+ const actions=(dash.actions||[]).map(x=>({id:x.id,incident_id:x.incident_id,title:clean(x.title,240),risk:x.risk,status:x.status,execution_mode:x.execution_mode,created_at:x.created_at,reviewed_at:x.reviewed_at}));
+ const telemetry=(dash.telemetry||[]).map(x=>({id:x.id,source:clean(x.source,120),event_type:clean(x.event_type,160),severity:x.severity,observed_at:x.observed_at,created_at:x.created_at}));
+ const detectionsSafe=detections.map(x=>({id:x.id,title:clean(x.title,240),severity:x.severity,status:x.status,confidence:x.confidence,risk_score:x.risk_score,occurrence_count:x.occurrence_count,first_seen_at:x.first_seen_at,last_seen_at:x.last_seen_at}));
+ const integrationsSafe=integrations.map(x=>({id:x.id,name:clean(x.display_name,120),provider:x.provider,ingest_mode:x.ingest_mode,status:x.status,last_seen_at:x.last_seen_at}));
+ const assetsSafe=assets.map(x=>({id:x.id,asset_key:clean(x.asset_key,120),name:clean(x.name,160),asset_type:x.asset_type,environment:x.environment,criticality:x.criticality,internet_exposed:x.internet_exposed}));
+ return {report_type:"SWIRI operational summary",schema_version:"1.0",generated_at:new Date().toISOString(),workspace:{id:workspace?.id,name:workspace?.name},notice:"Resumo dos registros carregados no cliente. Não equivale a laudo, certificação ou histórico integral.",summary:{incidents:incidents.length,actions:actions.length,telemetry:telemetry.length,detections:detectionsSafe.length,integrations:integrationsSafe.length,assets:assetsSafe.length,playbooks:playbooks.length,playbook_runs:runs.length,qa_runs:qa.length,audit_events:audit.length},incidents,actions,telemetry,detections:detectionsSafe,integrations:integrationsSafe,assets:assetsSafe,playbooks:playbooks.map(x=>({id:x.id,name:clean(x.name,160),category:x.category,risk_level:x.risk_level,enabled:x.enabled})),playbook_runs:runs.map(x=>({id:x.id,playbook_id:x.playbook_id,status:x.status,execution_mode:x.execution_mode,created_at:x.created_at,completed_at:x.completed_at})),qa_runs:qa.map(x=>({id:x.id,suite:x.suite,status:x.status,checks_total:x.checks_total,checks_passed:x.checks_passed,checks_failed:x.checks_failed,created_at:x.created_at,completed_at:x.completed_at})),audit_summary:{loaded_count:audit.length,latest_at:audit[0]?.created_at||null}};
+}
+function downloadReport(filename,content,type){
+ const blob=new Blob([content],{type});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function renderReports(){
+ const report=buildReport();$("#reportIncidents").textContent=String(report.summary.incidents);$("#reportDetections").textContent=String(report.summary.detections);$("#reportTelemetry").textContent=String(report.summary.telemetry);
+ const rows=[["Incidentes",report.summary.incidents,"Dashboard SWIRI"],["Ações",report.summary.actions,"Dashboard SWIRI"],["Telemetria",report.summary.telemetry,"Dashboard SWIRI"],["Detecções",report.summary.detections,"Tabela de detecções"],["Integrações",report.summary.integrations,"Workspace"],["Ativos",report.summary.assets,"Inventário"],["Playbooks",report.summary.playbooks,"Biblioteca de playbooks"],["Execuções de playbook",report.summary.playbook_runs,"Histórico de execução"],["Execuções de QA",report.summary.qa_runs,"Histórico de QA"],["Auditoria",report.summary.audit_events,"Últimos registros carregados"]];
+ $("#reportSections").innerHTML=rows.map(x=>"<tr><td>"+esc(x[0])+"</td><td>"+x[1]+"</td><td>"+esc(x[2])+"</td></tr>").join("");
+ $("#reportStatus").textContent="Dados sincronizados: "+new Date().toLocaleString("pt-BR")+" · Workspace: "+(workspace?.name||"—");
+}
+$("#reportJsonBtn").onclick=()=>{if(!workspace?.id)return notice("Entre e selecione um workspace antes de exportar.","warn");const r=buildReport();downloadReport("swiri-report-"+new Date().toISOString().slice(0,10)+".json",JSON.stringify(r,null,2),"application/json;charset=utf-8");$("#reportStatus").textContent="Pacote JSON gerado localmente."};
+$("#reportCsvBtn").onclick=()=>{if(!workspace?.id)return notice("Entre e selecione um workspace antes de exportar.","warn");const r=buildReport();const rows=[["section","id","title_or_name","severity_or_risk","status","timestamp"],...r.incidents.map(x=>["incident",x.id,x.title,x.severity,x.status,x.created_at]),...r.detections.map(x=>["detection",x.id,x.title,x.severity,x.status,x.first_seen_at]),...r.integrations.map(x=>["integration",x.id,x.name,x.provider,x.status,x.last_seen_at]),...r.assets.map(x=>["asset",x.id,x.name,x.criticality,x.environment,""])];const csv="\\uFEFF"+rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(";")).join("\\r\\n");downloadReport("swiri-summary-"+new Date().toISOString().slice(0,10)+".csv",csv,"text/csv;charset=utf-8");$("#reportStatus").textContent="Resumo CSV gerado localmente."};
+$("#reportPrintBtn").onclick=()=>{if(!workspace?.id)return notice("Entre e selecione um workspace antes de gerar o relatório.","warn");const r=buildReport();const w=window.open("","_blank","noopener,noreferrer");if(!w)return notice("O navegador bloqueou a janela. Permita pop-ups para visualizar o relatório.","warn");const escHtml=v=>String(v??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));const rows=Object.entries(r.summary).map(([k,v])=>"<tr><td>"+escHtml(k)+"</td><td>"+escHtml(v)+"</td></tr>").join("");w.document.write("<!doctype html><html lang='pt-BR'><meta charset='utf-8'><title>SWIRI — Relatório operacional</title><style>body{font:14px Arial,sans-serif;color:#17202a;margin:36px}h1{color:#0a2540}table{border-collapse:collapse;width:100%;margin:20px 0}td,th{border:1px solid #ccd3da;padding:9px;text-align:left}small{color:#586575}@media print{button{display:none}}</style><h1>SWIRI — Relatório operacional</h1><p><b>Workspace:</b> "+escHtml(r.workspace.name)+"</p><p><b>Gerado:</b> "+escHtml(new Date(r.generated_at).toLocaleString("pt-BR"))+"</p><table><thead><tr><th>Indicador</th><th>Quantidade</th></tr></thead><tbody>"+rows+"</tbody></table><p><b>Limite:</b> "+escHtml(r.notice)+"</p><small>Copyright © 2026 Lima Virtual — SWIRI</small><script>window.onload=()=>window.print()<\\/script></html>");w.document.close()};
 function renderHealth(){
  const reporting=integrations.filter(x=>!!x.last_seen_at).length;
  const active=integrations.filter(x=>x.status==="active").length;
