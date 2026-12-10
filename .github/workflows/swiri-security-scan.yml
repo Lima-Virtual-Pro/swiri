@@ -1,0 +1,57 @@
+name: SWIRI Security Scanner
+
+on:
+  push:
+    branches: [portfoliolimavirtual]
+  pull_request:
+    branches: [portfoliolimavirtual]
+  schedule:
+    - cron: "23 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write
+
+concurrency:
+  group: swiri-security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  trivy-filesystem:
+    name: Filesystem vulnerability, misconfiguration and secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run Trivy filesystem scanner
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,misconfig,secret
+          format: sarif
+          output: trivy-results.sarif
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+          skip-dirs: .git,.github
+
+      - name: Upload SARIF to GitHub code scanning
+        if: always() && hashFiles('trivy-results.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: trivy-results.sarif
+          category: swiri-trivy-filesystem
+
+      - name: Preserve scanner report
+        if: always() && hashFiles('trivy-results.sarif') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: swiri-trivy-sarif-${{ github.run_number }}
+          path: trivy-results.sarif
+          if-no-files-found: warn
+          retention-days: 30
