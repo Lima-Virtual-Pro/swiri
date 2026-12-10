@@ -9,7 +9,7 @@
 
 1. Console web atualizado para 3.7.0 e metadado de build incrementado.
 2. Novo plano de remediação priorizado na tela QA, calculado com base nas métricas retornadas pelo backend e nos registros carregados do workspace.
-3. Motor `swiri-analyze` implantado na versão 11.
+3. Motor `swiri-analyze` implantado na versão 12.
 4. A validação agrupa nomes de eventos e ações observadas; eventos GitHub `push` e `workflow_dispatch` são identificados como atividade operacional de rotina.
 5. Eventos operacionais rotineiros não são convertidos em alertas nem apresentados como cobertura de ameaça. Regras de segurança continuam específicas e exigem seus próprios tipos e condições.
 6. O relatório do QA mantém separados testes determinísticos em memória e evidência real persistida.
@@ -26,7 +26,7 @@
 - Integrações: uma ativa e três pendentes.
 - Fixtures determinísticas: 50/50 aprovadas na última execução 3.6.2. Isso valida o contrato lógico dos comparadores, não a eficácia contra ameaças reais.
 
-Esses números são uma fotografia anterior à implantação 3.7.0, não o resultado de uma nova execução autenticada após a implantação.
+Esses números são uma fotografia anterior à implantação 3.7.0, não o resultado de uma nova execução autenticada após a implantação. A classificação de eventos rotineiros foi endurecida para grupos mistos: somente grupos compostos integralmente por `push`/`workflow_dispatch` são excluídos da lista de eventos não mapeados; grupos mistos permanecem para revisão.
 
 ## Critérios de homologação
 
