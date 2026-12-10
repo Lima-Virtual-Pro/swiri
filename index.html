@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="referrer" content="no-referrer">
-<title>SWIRI 3.7.0 — Homologação Evidence-Driven</title>
+<title>SWIRI 3.8.0 — Evidence &amp; Resilience</title>
 <meta name="author" content="Nailson Lima">
-<meta name="swiri-build" content="2026.12.10.16">
+<meta name="swiri-build" content="2026.12.10.38">
 <meta name="description" content="SWIRI — Plataforma inteligente de resposta a incidentes de segurança cibernética. Copyright © 2026 Nailson Lima.">
 <style>
   :root{
@@ -1026,7 +1026,7 @@ $("#runQaBtn").onclick=async()=>{
   if(!s)add("Workspace",false,"Entre no SWIRI antes de executar o QA.");
   else if(!workspace?.id)add("Workspace",false,"Nenhum workspace foi carregado para a sessão.");
   else{
-   const endpoints=[["API SWIRI","swiri-api/health",true],["Inteligência SWIRI 3.7.0","swiri-intelligence/health",true],["Operações SWIRI","swiri-ops/health",true],["Ingestão webhook","swiri-ingest/health",false]];
+   const endpoints=[["API SWIRI","swiri-api/health",true],["Inteligência SWIRI 3.8.0","swiri-intelligence/health",true],["Operações SWIRI","swiri-ops/health",true],["Ingestão webhook","swiri-ingest/health",false]];
    for(const [name,path,requiresJwt] of endpoints){
     try{const headers={apikey:KEY};if(requiresJwt)headers.Authorization="Bearer "+s.access_token;const response=await fetch(URL+"/functions/v1/"+path,{headers});const payload=await response.json().catch(()=>({}));add(name,response.ok&&payload.ok===true,response.ok?"Endpoint respondeu":"HTTP "+response.status);}
     catch(error){add(name,false,error?.message||String(error));}
@@ -1080,7 +1080,7 @@ $("#runQaBtn").onclick=async()=>{
  $("#qaSummary").textContent=passed+"/"+checks.length+" aprovados · "+failed+" falhas · "+pending+" bloqueados";
  if(session&&workspace?.id){
   try{
-   const result=await sb.from("swiri_qa_runs").insert({workspace_id:workspace.id,suite:"SWIRI 3.7.0 — Homologação Evidence-Driven",status:failed?"failed":pending?"blocked":"passed",initiated_by:user.id,checks_total:checks.length,checks_passed:passed,checks_failed:failed,checks_blocked:pending,findings:checks,environment:{frontend:"GitHub Pages",backend:"Supabase Edge Functions",engine:"swiri-analyze validate_rules",engine_version:ruleValidation?.engine||"unknown",execution_mode:"read_only_dry_run",version:"3.7.0",evidence_validation:ruleValidation},completed_at:new Date().toISOString()});
+   const result=await sb.from("swiri_qa_runs").insert({workspace_id:workspace.id,suite:"SWIRI 3.8.0 — Homologação Evidence-Driven",status:failed?"failed":pending?"blocked":"passed",initiated_by:user.id,checks_total:checks.length,checks_passed:passed,checks_failed:failed,checks_blocked:pending,findings:checks,environment:{frontend:"GitHub Pages",backend:"Supabase Edge Functions",engine:"swiri-analyze validate_rules",engine_version:ruleValidation?.engine||"unknown",execution_mode:"read_only_dry_run",version:"3.7.0",evidence_validation:ruleValidation},completed_at:new Date().toISOString()});
    if(result.error)log("QA não persistido: "+result.error.message,"t-warn");else await load();
   }catch(error){log("QA não persistido: "+(error?.message||String(error)),"t-warn");}
  }
@@ -1096,5 +1096,6 @@ if(authStatusEl&&authStatusEl.textContent.includes('A autenticação está demor
 const authMessageEl=document.getElementById('authMessage');
 if(authMessageEl&&authMessageEl.textContent.includes('ainda não respondeu'))authMessageEl.textContent='';
 </script>
+<script type="module" src="./swiri-3.8.js"></script>
 </body>
 </html>
