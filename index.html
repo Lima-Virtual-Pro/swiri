@@ -638,11 +638,11 @@
     window.setTimeout(function(){
       if(!window.__swiriModuleReady){
         var s=document.getElementById('connectionStatus');
-        if(s){s.textContent='Falha ao carregar autenticação — recarregue a página';s.style.color='#FFB020';}
+        if(s){s.textContent='A autenticação está demorando — verifique a conexão e tente recarregar';s.style.color='#FFB020';}
         var m=document.getElementById('authMessage');
-        if(m)m.textContent='O módulo de autenticação não carregou. Verifique a conexão e recarregue a página.';
+        if(m)m.textContent='O módulo de autenticação ainda não respondeu. Verifique a conexão; se persistir, recarregue a página.';
       }
-    },10000);
+    },20000);
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bindFallback);else bindFallback();
 })();
