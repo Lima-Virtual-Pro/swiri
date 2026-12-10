@@ -1,4 +1,4 @@
-# SWIRI 3.5 — Reliability, Security & Intelligence Validation
+# SWIRI 3.6 — Evidence-Driven Intelligence
 
 **Copyright © 2026 Nailson Lima**  
 **Contato:** onsite.limavirtual@gmail.com
@@ -41,7 +41,42 @@ O banco utiliza tabelas com prefixo `swiri_` para manter o domínio separado de 
 11. Playbooks com aprovação humana e registro do resultado/decisão.
 12. QA de prontidão com histórico por workspace.
 
-## SWIRI 3.5 — Reliability & Intelligence Validation
+## SWIRI 3.6 — Evidence-Driven Intelligence
+
+### Cobertura real por regra
+A ação autenticada `swiri-analyze` / `validate_rules` executa uma análise somente leitura dos últimos 7 dias, limitada a 500 eventos, regras e fontes. Para cada regra habilitada retorna:
+- definição válida, versão, tipo de evento e filtro de origem;
+- quatro fixtures em memória: payload positivo, payload negativo, tipo de evento incorreto e origem incorreta;
+- quantidade de amostras reais compatíveis, correspondências observadas, fontes distintas, data da amostra mais recente e taxa de correspondência observada;
+- estado `no_real_sample`, `sample_without_match` ou `observed_match`.
+
+Fixtures sintéticas nunca são inseridas no banco. Eventos explicitamente marcados como sintéticos (`__swiri_test`, `swiri_test`, `synthetic`, `test_mode`, `evidence_class=synthetic` ou origem `swiri-test:`) são excluídos da cobertura real.
+
+### Integridade das regras
+Condições vazias ou vacuosas (objeto vazio, arrays vazios ou objetos aninhados vazios) são rejeitadas na validação. Testes negativos não podem ser contabilizados como aprovados se a condição não for efetivamente negada.
+
+### Prontidão UEBA e Digital Twin
+O resultado inclui contagem de eventos reais atribuíveis, atores distintos, distribuição de baselines (`active`, `warming`, `stale`), ativos ligados/isolados, relações sem evidência suficiente e status das detecções. Os limites da baseline atual são 30 eventos atribuídos, 24 horas de intervalo, 2 dias ativos e 6 buckets ativos de 10 minutos. Um perfil em aquecimento não deve ser interpretado como score confiável.
+
+### Relatório e histórico
+O QA persiste o resumo detalhado de validação no campo `environment.evidence_validation` de `swiri_qa_runs`. Os relatórios JSON incluem cobertura por regra, eventos reais/sintéticos excluídos, estado UEBA, grafo e detecções não calibradas. A média de confiança do dashboard considera somente registros explicitamente marcados como calibrados; placeholders provisórios são omitidos.
+
+### Limites científicos e operacionais
+- Correspondência observada não é recall, precisão ou eficácia contra ataques.
+- Sem conjunto rotulado e revisado por analista, não existe calibração de probabilidade.
+- Fixtures sintéticas demonstram o comportamento do comparador, não a capacidade de detectar incidentes reais.
+- Eventos sem ator identificável não alimentam a baseline UEBA.
+- Relações do Digital Twin precisam de fonte e confirmação; simulação sem grafo é inconclusiva.
+- Nenhuma resposta automática ou execução remota é habilitada por esta versão.
+
+### Testes de contrato
+Executar:
+```bash
+node --test tests/swiri-rule-engine-contract.test.mjs
+```
+A suíte verifica as 11 regras, fixtures positivas/negativas, isolamento por origem e tipo de evento, exclusão de eventos sintéticos e rejeição de condições vazias. Ela não substitui QA autenticado no workspace nem validação de fontes reais.
+
+## SWIRI 3.6 — Reliability & Intelligence Validation
 
 ### QA com bloqueios explícitos
 O QA 3.5 diferencia `passed`, `failed` e `blocked`. Verificações não executadas ou sem evidência positiva não são contadas como aprovação. O histórico persiste aprovados, falhas, bloqueios e evidências por verificação.
