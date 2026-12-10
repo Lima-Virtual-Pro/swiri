@@ -341,6 +341,7 @@
       <div class="nav-item" data-page="incidents"><span class="ico">⚑</span><span class="label">Incidentes</span><span class="nav-badge" id="navIncBadge">3</span></div>
       <div class="nav-item" data-page="approvals"><span class="ico">✓</span><span class="label">Aprovações</span><span class="nav-badge" id="navAppBadge">4</span></div>
       <div class="nav-item" data-page="engines"><span class="ico">⚙</span><span class="label">Motores IA</span></div>
+      <div class="nav-item" data-page="intelligence"><span class="ico">◈</span><span class="label">Inteligência 3.3</span></div>
       <div class="nav-item" data-page="audit"><span class="ico">▤</span><span class="label">Auditoria</span></div>
       <div class="nav-item" data-page="integrations"><span class="ico">⇄</span><span class="label">Integrações</span></div>
       <div class="nav-item" data-page="assets"><span class="ico">▣</span><span class="label">Ativos</span></div>
@@ -354,6 +355,39 @@
 
     <!-- CONTENT -->
     <div class="content">
+
+      <!-- ===== INTELIGÊNCIA 3.3 ===== -->
+      <div class="page" id="page-intelligence">
+        <h2 class="page-title">Inteligência Operacional 3.3</h2>
+        <p class="page-desc">Análise comportamental explicável e simulação de impacto baseada no grafo de dependências cadastrado.</p>
+        <div class="grid grid-4" style="margin-bottom:16px">
+          <div class="card"><h3>Eventos comportamentais</h3><div class="metric cyan" id="intelEvents">—</div><div class="metric-sub">Observações processadas nesta sessão</div></div>
+          <div class="card"><h3>Baselines ativos</h3><div class="metric green" id="intelBaselines">—</div><div class="metric-sub">Perfis com amostra mínima</div></div>
+          <div class="card"><h3>Desvios para revisão</h3><div class="metric amber" id="intelReviews">—</div><div class="metric-sub">Não são incidentes confirmados</div></div>
+          <div class="card"><h3>Ativos relacionados</h3><div class="metric cyan" id="intelDeps">—</div><div class="metric-sub">Arestas de dependência cadastradas</div></div>
+        </div>
+        <div class="grid grid-2">
+          <div class="card">
+            <h3>UEBA Lite — análise por evento</h3>
+            <p class="engine-desc">O baseline só amadurece com histórico suficiente. Identificadores de atores são pseudonimizados por hash.</p>
+            <div class="field"><label>Evento para análise</label><select id="intelEventSelect"><option value="">Carregue a telemetria primeiro</option></select></div>
+            <button class="btn btn-primary" id="intelAnalyzeBtn">Analisar comportamento</button>
+            <div id="intelBehaviorResult" class="engine-desc" style="margin-top:14px" aria-live="polite">Aguardando análise autenticada.</div>
+          </div>
+          <div class="card">
+            <h3>Digital Twin Graph — simulação</h3>
+            <p class="engine-desc">Simula a indisponibilidade hipotética de um ativo e percorre os ativos que dependem dele. Não executa ações.</p>
+            <div class="field"><label>Ativo de origem</label><select id="intelAssetSelect"><option value="">Selecione um ativo</option></select></div>
+            <button class="btn btn-primary" id="intelSimulateBtn">Simular impacto</button>
+            <div id="intelImpactResult" class="engine-desc" style="margin-top:14px" aria-live="polite">Aguardando cenário.</div>
+          </div>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <h3>Resultados e evidências</h3>
+          <p class="engine-desc" id="intelEvidenceSummary">Os resultados serão apresentados após a execução.</p>
+          <div style="overflow-x:auto"><table><thead><tr><th>Ativo afetado</th><th>Criticidade</th><th>Profundidade</th><th>Confiança</th><th>Impacto</th></tr></thead><tbody id="intelImpactTable"><tr><td colspan="5">Nenhuma simulação executada.</td></tr></tbody></table></div>
+        </div>
+      </div>
 
       <!-- ===== DASHBOARD ===== -->
       <div class="page active" id="page-dashboard">
@@ -682,7 +716,7 @@ if(take(0))dash=take(0);else log("Dashboard: "+jobs[0].reason.message,"t-crit");
 assets=take(1)||[];integrations=take(2)||[];detections=take(3)||[];rules=take(4)||[];playbooks=take(5)||[];runs=take(6)||[];qa=take(7)||[];
 const ar=take(8);audit=ar&&!ar.error?(ar.data||[]):[];
 render();status(syncFailures===0?"Backend conectado":"Sincronização parcial",syncFailures===0);log("Sincronizados "+dash.incidents.length+" incidentes, "+dash.telemetry.length+" eventos e "+detections.length+" detecções; falhas de consulta: "+syncFailures+".",syncFailures===0?"t-ok":"t-warn");}
-function render(){renderDash();renderIncidents();renderApprovals();renderEngines();renderAudit();renderIntegrations();renderAssets();renderDetections();renderRules();renderPlaybooks();renderQa();renderHealth();renderReports();}
+function render(){renderDash();renderIncidents();renderApprovals();renderEngines();renderAudit();renderIntegrations();renderAssets();renderDetections();renderRules();renderPlaybooks();renderQa();renderHealth();renderReports();renderIntelligenceSelectors();}
 function renderDash(){const inc=dash.incidents||[],act=dash.actions||[];$("#mActive").textContent=dash.totals?.active_incidents??inc.filter(x=>!["resolved","closed"].includes(x.status)).length;$("#mPending").textContent=act.filter(x=>x.status==="proposed").length+runs.filter(x=>x.status==="proposed").length;$("#mAuto").textContent="0";const c=detections.map(x=>Number(x.confidence));$("#mConf").textContent=c.length?(c.reduce((a,b)=>a+b,0)/c.length).toFixed(2):"—";const counts={critical:0,high:0,medium:0,low:0};inc.filter(x=>!["resolved","closed"].includes(x.status)).forEach(x=>counts[x.severity]++);const total=Math.max(1,Object.values(counts).reduce((a,b)=>a+b,0));$("#severityDistribution").innerHTML=Object.entries(counts).map(([k,v])=>'<div><div class="engine-stat"><span>'+sev(k)+'</span><span>'+v+'</span></div><div class="progress"><div style="width:'+(v/total*100)+'%;background:'+(k==="critical"?"var(--critical)":k==="high"?"var(--alert)":k==="medium"?"#d4a72c":"var(--success)")+'"></div></div></div>').join("");}
 function renderIncidents(){const tb=$("#incidentTable");tb.innerHTML="";const rows=dash.incidents||[];if(!rows.length){tb.innerHTML='<tr><td colspan="6">Nenhum incidente registrado.</td></tr>';$("#navIncBadge").textContent="0";return;}rows.forEach(i=>{const tr=document.createElement("tr");tr.innerHTML='<td class="mono">'+esc(i.id.slice(0,8))+'</td><td>'+esc(i.title)+'<div class="engine-desc">'+esc(i.description||"")+'</div></td><td><span class="badge '+esc(i.severity)+'">'+sev(i.severity)+'</span></td><td>'+(i.confidence==null?"—":Number(i.confidence).toFixed(2))+'</td><td>'+esc(i.status)+'</td><td><button class="btn btn-ghost btn-sm" data-inc="'+esc(i.id)+'">Analisar</button></td>';tb.appendChild(tr);});$("#navIncBadge").textContent=String(rows.filter(i=>!["resolved","closed"].includes(i.status)).length);tb.querySelectorAll("[data-inc]").forEach(b=>b.onclick=()=>openIncident(b.dataset.inc));}
 function renderApprovals(){const box=$("#approvalList");box.innerHTML="";const acts=(dash.actions||[]).filter(x=>x.status==="proposed"),pending=runs.filter(x=>x.status==="proposed");$("#navAppBadge").textContent=String(acts.length+pending.length);if(!acts.length&&!pending.length){box.innerHTML='<div class="card">Nenhuma aprovação pendente.</div>';return;}acts.forEach(a=>{const c=document.createElement("div");c.className="action-card";c.innerHTML='<b>'+esc(a.title)+'</b><p class="page-desc">'+esc(a.rationale||"")+'</p><button class="btn btn-success btn-sm" data-a="'+esc(a.id)+'" data-d="approve">Aprovar</button> <button class="btn btn-danger btn-sm" data-a="'+esc(a.id)+'" data-d="reject">Rejeitar</button>';box.appendChild(c);});pending.forEach(r=>{const p=playbooks.find(x=>x.id===r.playbook_id);const ownProposal=r.proposed_by===user.id;const c=document.createElement("div");c.className="action-card";c.innerHTML='<b>Playbook: '+esc(p?.name||r.playbook_id)+'</b><p class="page-desc">Execução proposta em modo manual. Proponente: '+(ownProposal?"você":"outro operador")+'</p>'+'<button class="btn btn-success btn-sm" data-r="'+esc(r.id)+'" data-d="approve">Aprovar roteiro</button> <button class="btn btn-danger btn-sm" data-r="'+esc(r.id)+'" data-d="reject">Rejeitar</button>';box.appendChild(c);});box.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>decideAction(b.dataset.a,b.dataset.d));box.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>decideRun(b.dataset.r,b.dataset.d));}
@@ -690,10 +724,10 @@ const engineState={};
 const engineCatalog=[
  {id:"correlation",name:"Correlação de Eventos",desc:"Agrupa telemetria por origem e tipo de evento."},
  {id:"heuristics",name:"Análise Heurística",desc:"Executa regras habilitadas no backend sobre cada evento."},
- {id:"ueba",name:"Contexto Comportamental (UEBA)",desc:"Perfil contextual de atividade GitHub; baseline estatístico contínuo ainda não implementado."},
+ {id:"ueba",name:"UEBA Lite Adaptativo",desc:"Baseline robusto por ator/origem/tipo, score explicável e revisão humana."},
  {id:"scoring",name:"Scoring de Risco e Confiança",desc:"Lê detecções persistidas e seus scores determinísticos."},
  {id:"playbooks",name:"Geração e Governança de Playbooks",desc:"Consulta roteiros e propostas; não executa ações externas."},
- {id:"impact",name:"Contexto de Impacto (Digital Twin)",desc:"Consulta inventário; simulação de dependências ainda não implementada."}
+ {id:"impact",name:"Digital Twin Graph",desc:"Simulação hipotética de indisponibilidade e propagação por dependências cadastradas."}
 ];
 function setEngine(id,status,count,percent,detail){engineState[id]={status,count,percent,detail};renderEngines();}
 function renderEngines(){
@@ -799,7 +833,7 @@ async function runAllEngines(){
  engineCycleRunning=true;
  const runButton=document.querySelector('#page-engines .btn-primary');
  if(runButton)runButton.disabled=true;
- const metrics={events:0,rules:0,created:0,errors:0,duplicates:0,matched:0,uncovered:0,contextual:0,review:0};
+ const metrics={events:0,rules:0,created:0,errors:0,duplicates:0,matched:0,uncovered:0,contextual:0,review:0,behavior:0,behaviorReviews:0,behaviorErrors:0};
  renderEngineMetrics({note:"Execução iniciada; métricas serão atualizadas com respostas do backend."});
  engineCatalog.forEach(x=>setEngine(x.id,"idle",0,0,"Aguardando."));
  try{
@@ -832,6 +866,7 @@ async function runAllEngines(){
      const result=await response.json().catch(()=>({error:"Resposta inválida"}));
      if(!response.ok||result.ok!==true)throw Error(result.error||"HTTP "+response.status);
      analyzed++;
+     try{const bi=await intelligenceRequest({action:"analyze_behavior",event_id:ev.id});metrics.behavior++;if(["review_recommended","high_deviation"].includes(bi.result.classification))metrics.behaviorReviews++;}catch(behaviorError){metrics.behaviorErrors++;log("UEBA Lite indisponível no evento "+String(ev.id).slice(0,8)+": "+behaviorError.message,"t-warn");}
      metrics.rules+=Number(result.evaluated_rules||0);
      const created=Array.isArray(result.detections)?result.detections.length:Number(result.matches_created||0);
      metrics.created+=created;
@@ -845,13 +880,13 @@ async function runAllEngines(){
    }
    setEngine("heuristics",errors?"failed":"done",analyzed,Math.round(analyzed/events.length*100),metrics.rules+" avaliações de regras; "+metrics.created+" novas; "+errors+" falhas");
   }else setEngine("heuristics","blocked",0,0,"Sem telemetria para analisar");
-  setEngine("ueba","context",gh.length,100,"Perfil contextual GitHub; baseline UEBA contínuo pendente");
+  setEngine("ueba",metrics.behaviorErrors?"failed":"done",metrics.behavior,100,metrics.behavior+" observações; "+metrics.behaviorReviews+" revisões; "+metrics.behaviorErrors+" falhas");
   $("#engineIntelMetrics").innerHTML=[gh.length,actors.size,repos.size,metrics.review].map((v,i)=>"<div><b>"+esc(v)+"</b><small>"+["Eventos GitHub","Atores","Repositórios","Revisões sugeridas"][i]+"</small></div>").join("");
   $("#engineIntelSummary").textContent="Cobertura de regras: "+(metrics.events-metrics.uncovered)+" evento(s) com regra aplicável; "+metrics.uncovered+" sem cobertura. Contexto GitHub analisado: "+metrics.contextual+"; revisões sugeridas: "+metrics.review+". Atividade normal não foi convertida em detecção.";
   await load();
   setEngine("scoring","done",detections.length,100,detections.length+" detecções carregadas após sincronização");
   setEngine("playbooks","context",runs.length+playbooks.length,100,"Governança manual; sem execução externa");
-  setEngine("impact","context",assets.length,100,assets.length+" ativos consultados; sem simulação");
+  setEngine("impact","done",assets.length,100,assets.length+" ativos disponíveis para simulação sob demanda");
   renderEngineMetrics({...metrics,note:"Persistidas/carregadas: "+detections.length+" detecções visíveis. Correspondências novas nesta execução: "+metrics.created+". Repetições ignoradas pelo backend não são contabilizadas como novas."});
   log("Ciclo: "+metrics.events+" eventos; "+metrics.rules+" avaliações de regras; "+metrics.created+" detecções novas; "+metrics.errors+" falhas; "+metrics.uncovered+" eventos sem regra; "+metrics.review+" revisões contextuais; "+detections.length+" detecções carregadas.","t-info");
   notice("Ciclo concluído. Inteligência contextual e cobertura de regras atualizadas.");
@@ -871,6 +906,43 @@ function resetEngines(){
  renderEngines();renderEngineMetrics({note:"Indicadores locais reiniciados; dados persistidos não foram apagados."});
  log("Indicadores locais reiniciados. Nenhum dado ou detecção do backend foi apagado.","t-info");
 }
+
+async function intelligenceRequest(payload){
+ const s=await getSession();if(!s?.access_token)throw Error("Sessão expirada.");
+ const response=await fetch(URL+"/functions/v1/swiri-intelligence",{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+s.access_token,"Content-Type":"application/json"},body:JSON.stringify({workspace_id:workspace.id,...payload})});
+ const result=await response.json().catch(()=>({error:"Resposta inválida"}));
+ if(!response.ok||result.ok!==true)throw Error(result.error||"HTTP "+response.status);
+ return result;
+}
+function renderIntelligenceSelectors(){
+ const ev=$("#intelEventSelect"),as=$("#intelAssetSelect");if(!ev||!as)return;
+ const previous=ev.value,oldAsset=as.value;
+ ev.innerHTML='<option value="">Selecione um evento</option>'+(dash.telemetry||[]).map(x=>'<option value="'+esc(x.id)+'">'+esc((x.event_type||"evento")+" · "+dt(x.observed_at))+'</option>').join("");
+ as.innerHTML='<option value="">Selecione um ativo</option>'+assets.map(x=>'<option value="'+esc(x.id)+'">'+esc((x.name||x.asset_key)+" · "+(x.criticality||"sem criticidade"))+'</option>').join("");
+ if(previous)ev.value=previous;if(oldAsset)as.value=oldAsset;
+ $("#intelEvents").textContent=String(document.querySelectorAll("#intelBehaviorResult [data-observation]").length);
+ $("#intelDeps").textContent="—";
+}
+$("#intelAnalyzeBtn").onclick=async()=>{
+ const b=$("#intelAnalyzeBtn"),eventId=$("#intelEventSelect").value;if(!eventId)return notice("Selecione um evento de telemetria.","warn");
+ b.disabled=true;$("#intelBehaviorResult").textContent="Analisando baseline e desvio…";
+ try{const r=await intelligenceRequest({action:"analyze_behavior",event_id:eventId});const x=r.result;
+ $("#intelBehaviorResult").innerHTML='<div data-observation="1"><b>Classificação:</b> '+esc(x.classification)+'</div><div><b>Score de anomalia:</b> '+esc(x.anomaly_score)+'/100</div><div><b>Baseline:</b> '+esc(x.baseline_status)+' · '+esc(x.historical_events)+' eventos históricos</div><div><b>Frequência:</b> '+esc(x.events_current_10m)+' atual · mediana '+esc(x.median_10m)+' / 10 min</div><ul>'+x.reasons.map(v=>'<li>'+esc(v)+'</li>').join("")+'</ul><small>Ator pseudonimizado: '+esc(x.actor_ref)+' · '+esc(x.training_policy)+'</small>';
+ $("#intelEvents").textContent=String(Number($("#intelEvents").textContent||0)+1);if(x.baseline_status==="active")$("#intelBaselines").textContent=String(Number($("#intelBaselines").textContent||0)+1);if(x.classification==="review_recommended"||x.classification==="high_deviation")$("#intelReviews").textContent=String(Number($("#intelReviews").textContent||0)+1);
+ log("UEBA Lite: "+x.classification+" · score "+x.anomaly_score+" · baseline "+x.baseline_status,"t-info");
+ }catch(e){$("#intelBehaviorResult").textContent="Falha: "+e.message;notice(e.message,"danger");}finally{b.disabled=false;}
+};
+$("#intelSimulateBtn").onclick=async()=>{
+ const b=$("#intelSimulateBtn"),assetId=$("#intelAssetSelect").value;if(!assetId)return notice("Selecione o ativo de origem.","warn");
+ b.disabled=true;$("#intelImpactResult").textContent="Percorrendo dependências e calculando impacto…";
+ try{const r=await intelligenceRequest({action:"simulate_impact",asset_id:assetId});const x=r.result;
+ $("#intelImpactResult").innerHTML='<b>Índice de impacto:</b> '+x.impact_index+'/100<br><b>Ativos afetados:</b> '+x.direct_and_transitive_affected+'<br><b>Profundidade máxima:</b> '+x.maximum_depth+'<br><b>Ciclos evitados:</b> '+x.cycles_detected+'<br><b>Arestas analisadas:</b> '+x.graph_edges_considered;
+ $("#intelImpactTable").innerHTML=x.affected.length?x.affected.map(a=>'<tr><td>'+esc(a.name||a.asset_key)+'</td><td>'+esc(a.criticality)+'</td><td>'+esc(a.depth)+'</td><td>'+esc(a.confidence)+'</td><td>'+esc(a.impact_score)+'/100</td></tr>').join(""):'<tr><td colspan="5">Nenhum ativo dependente cadastrado para este cenário.</td></tr>';
+ $("#intelEvidenceSummary").textContent="Cenário hipotético: indisponibilidade de "+(x.root.name||x.root.key)+". Limites: "+x.limitations.join(" ");
+ log("Digital Twin Graph: "+x.direct_and_transitive_affected+" ativos potencialmente afetados; índice "+x.impact_index+"/100.","t-info");
+ }catch(e){$("#intelImpactResult").textContent="Falha: "+e.message;notice(e.message,"danger");}finally{b.disabled=false;}
+};
+
 window.runAllEngines=runAllEngines;window.resetEngines=resetEngines;
 $("#runQaBtn").onclick=async()=>{
  const b=$("#runQaBtn");
