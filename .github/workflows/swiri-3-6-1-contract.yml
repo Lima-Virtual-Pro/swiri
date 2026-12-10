@@ -1,0 +1,29 @@
+name: SWIRI 3.6.1 Contract Tests
+
+on:
+  push:
+    branches: [portfoliolimavirtual]
+    paths:
+      - "tests/swiri-rule-engine-contract.test.mjs"
+      - ".github/workflows/swiri-3-6-1-contract.yml"
+  pull_request:
+    paths:
+      - "tests/swiri-rule-engine-contract.test.mjs"
+      - ".github/workflows/swiri-3-6-1-contract.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rule-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run deterministic contract tests
+        run: node --test tests/swiri-rule-engine-contract.test.mjs
