@@ -255,3 +255,15 @@ O SWIRI oferece um agente próprio piloto para Windows e Linux, independente de 
 - Instalação e configuração: [collector/README.md](collector/README.md)
 - O agente não executa comandos remotos e não envia logs completos por padrão.
 - A versão atual é piloto técnico, sem fila local durável, serviço instalável ou homologação em hosts reais. Não declarar produção antes dos testes de campo.
+
+## Snapshot de implantação 3.6
+
+- Frontend: build `2026.12.10.13` no GitHub Pages.
+- `swiri-analyze`: versão 9, ativa, JWT obrigatório.
+- `swiri-ingest`: versão 12, ativa; autenticação própria por credencial de integração.
+- `swiri-intelligence`: versão 5, ativa, JWT obrigatório.
+- `swiri-public`: versão 1, ativa; autenticação própria e limitação de requisições.
+- Nenhuma migração DDL foi necessária para 3.6; o pacote de evidências usa `swiri_qa_runs.environment` já existente.
+
+A implantação do backend e a atualização do repositório foram verificadas. O teste autenticado completo de `validate_rules` deve ser executado no console com usuário e workspace autorizados; não se declara sucesso de execução ponta a ponta antes dessa etapa.
+
