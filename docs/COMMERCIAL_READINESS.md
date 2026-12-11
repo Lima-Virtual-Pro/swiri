@@ -150,3 +150,16 @@ O projeto Supabase utilizado é compartilhado com outros aplicativos Lima Virtua
 - UEBA com baseline estatístico contínuo, aprendizado adaptativo e detecção multissinal permanece pendente; Digital Twin continua sem simulação de dependências.
 - Playbooks continuam em aprovação humana e modo manual; nenhuma execução externa foi habilitada.
 - Validação pendente: executar o ciclo autenticado em workspace de homologação, revisar contexto retornado e comparar com eventos rotulados antes de calibrar limites.
+
+
+## Atualização 3.8.4 — Release Candidate (10/12/2026)
+
+**Decisão: piloto controlado; comercialização final não aprovada.**
+
+- Edge Function `swiri-assistant` ativa v14 com `verify_jwt=true`; autorização por proprietário ou membro explícito, fail closed, JWT/RLS e sem `service_role`.
+- Migração RLS aplicada: seis políticas corrigidas em `swiri_collector_sync_receipts`, `swiri_correction_proposals` e `swiri_evidence_records`. Testes transacionais com contexto JWT simulado confirmaram isolamento de leitura; registros de teste foram revertidos.
+- Testes locais: 36 Node.js + 50 Python aprovados. Não substituem teste HTTP com duas sessões reais.
+- Permanecem pendentes: teste HTTP de isolamento com duas sessões reais, pentest, fontes Windows/Linux em hosts reais, backup/restore em staging, teste de carga, DPA, retenção, suboperadores, identificação jurídica, planos e SLA.
+- Alertas globais de Auth (MFA insuficiente e proteção contra senhas vazadas desabilitada) não foram alterados porque o projeto Supabase é compartilhado com outros aplicativos.
+
+Relatório: `../SWIRI_3.8.4_RELEASE_CANDIDATE.md`.
