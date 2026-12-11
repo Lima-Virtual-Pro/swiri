@@ -1,4 +1,4 @@
-# SWIRI 3.7.0 — Homologação Evidence-Driven
+# SWIRI 3.8.4 — Release Candidate | Workspace Authorization
 
 **Copyright © 2026 Nailson Lima**  
 **Contato:** onsite.limavirtual@gmail.com
@@ -6,6 +6,16 @@
 Plataforma web de operações de segurança cibernética da Lima Virtual. Esta versão consolida a remediação orientada por evidências, com classificação de atividade operacional e plano de ação derivado do QA. O SWIRI combina ingestão autenticada de telemetria, inventário de ativos, correlação determinística baseada em regras, gestão de incidentes, decisões auditáveis e playbooks controlados.
 
 > **Estado atual:** núcleo backend e console web integrados. A prontidão para operação com fontes reais depende de testes ponta a ponta, homologação do agente nos sistemas operacionais suportados e definição de obrigações operacionais e contratuais. Não há execução automática de comandos em endpoints, firewalls, identidades ou serviços externos.
+
+
+## SWIRI 3.8.4 — Release Candidate
+
+- Console e Assistente identificados como 3.8.4; build frontend `2026.12.10.384`.
+- Edge Function `swiri-assistant` ativa v14 (`verify_jwt=true)); autorização por proprietário ou membro explícito e consultas sob JWT/RLS.
+- Migração RLS aplicada: seis políticas corrigidas em três tabelas SWIRI, sem ampliação de permissões.
+- Testes locais: 36 Node.js e 50 Python aprovados; testes transacionais de isolamento RLS com contexto JWT simulado aprovados. O teste HTTP com duas sessões reais continua pendente.
+- **Classificação:** piloto controlado; não homologado como produto comercial final. Permanecem pendentes teste HTTP com duas sessões reais, pentest independente, ingestão em hosts Windows/Linux, backup/restauração em staging, carga, DPA/retenção e contratos/SLA.
+- Consulte [Relatório de validação 3.8.4](SWIRI_3.8.4_RELEASE_CANDIDATE.md) e [Matriz de prontidão comercial](docs/COMMERCIAL_READINESS.md).
 
 ## Documentos e governança
 
@@ -16,7 +26,7 @@ Plataforma web de operações de segurança cibernética da Lima Virtual. Esta v
 
 Os documentos são informativos e devem ser conferidos contra a identidade jurídica do fornecedor, os contratos dos provedores, os fluxos reais de dados e o modelo comercial antes da contratação.
 
-## SWIRI 3.7.0 — homologação
+## Base funcional histórica 3.7.0 — homologação
 
 - Console web versionado como 3.7.0, com plano de remediação dinâmico no painel QA.
 - Motor `swiri-analyze` versão implantada 12: grupos de eventos identificam `push` e `workflow_dispatch` do GitHub como atividade operacional, sem tratá-los como incidentes nem contabilizá-los como eventos de segurança não mapeados.
@@ -24,7 +34,7 @@ Os documentos são informativos e devem ser conferidos contra a identidade jurí
 - Baseline UEBA, dependências do Digital Twin, fontes pendentes e detecções sem evidência permanecem como bloqueios explícitos.
 - [Notas de versão e critérios de homologação 3.7.0](SWIRI_3.7.0_HOMOLOGACAO.md).
 
-**Estado:** homologação técnica parcial. A aprovação comercial depende de evidências reais de fontes adicionais, baseline madura, grafo verificado, detecções positivas/benignas controladas, pentest, backup/restauração e revisão administrativa de segurança.
+**Estado da base histórica:** homologação técnica parcial. A aprovação comercial depende de evidências reais de fontes adicionais, baseline madura, grafo verificado, detecções positivas/benignas controladas, pentest, backup/restauração e revisão administrativa de segurança.
 
 ## Arquitetura implantada
 
