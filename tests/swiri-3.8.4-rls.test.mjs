@@ -5,7 +5,7 @@ const migration=readFileSync(new URL("../supabase/migrations/20261211024629_swir
 const edge=readFileSync(new URL("../supabase/functions/swiri-assistant/index.ts",import.meta.url),"utf8");
 test("RLS correction scopes policies to the protected row workspace",()=>{
   assert.ok(migration.includes("private.swiri_has_access(workspace_id"));
-  assert.doesNotMatch(migration,/m\\.workspace_id\\s*=\\s*m\\.workspace_id/);
+  assert.doesNotMatch(migration,/m\.workspace_id\s*=\s*m\.workspace_id/);
   for(const name of ["swiri_collector_receipts_select_member","swiri_correction_insert_analyst","swiri_correction_select_member","swiri_correction_update_admin","swiri_evidence_insert_analyst","swiri_evidence_select_member"]) assert.ok(migration.includes(name));
 });
 test("assistant request body is byte-limited and typed",()=>{
