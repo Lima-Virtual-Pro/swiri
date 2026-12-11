@@ -10,7 +10,7 @@ Plataforma web de operações de segurança cibernética da Lima Virtual. Esta v
 
 ## SWIRI 3.8.4 — Release Candidate
 
-- Console e Assistente identificados como 3.8.4; build frontend `2026.12.10.384`.
+- No pacote-fonte local, console e Assistente estão identificados como 3.8.4; build frontend `2026.12.10.384`. O frontend público do branch ainda não foi sincronizado com o pacote completo.
 - Edge Function `swiri-assistant` ativa v14 (`verify_jwt=true)); autorização por proprietário ou membro explícito e consultas sob JWT/RLS.
 - Migração RLS aplicada: seis políticas corrigidas em três tabelas SWIRI, sem ampliação de permissões.
 - Testes locais: 36 Node.js e 50 Python aprovados; testes transacionais de isolamento RLS com contexto JWT simulado aprovados. O teste HTTP com duas sessões reais continua pendente.
